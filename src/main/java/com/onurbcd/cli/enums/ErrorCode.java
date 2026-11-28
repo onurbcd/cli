@@ -48,6 +48,7 @@ public enum ErrorCode {
     MONTH_ALREADY_EXISTS("Month %02d/%d already exists"),
     NO_ROWS_DELETED("No rows were deleted"),
     PARSE_LOCAL_DATE("Invalid date format: %s"),
+    PATH_OUTSIDE_STORAGE("Path '%s' resolves outside the configured storage directory"),
     REFERENCE_CHANGED("reference year and month cannot be changed"),
     SEQUENCE_CHANGED("The sequence cannot be changed. Current value: '%d'; new value: '%d'"),
     SOURCE_REQUIRED("Create a source before proceeding"),

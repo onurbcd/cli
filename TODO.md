@@ -46,7 +46,7 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 - [x] Revisar o armazenamento de segredos: substituir AES/CBC com IV fixo por criptografia autenticada e documentar uma migração compatível com dados existentes. AES-256-GCM com IV aleatório e formato `v2:`; migração (corte limpo) em [`docs/secrets-storage.md`](docs/secrets-storage.md).
 - [x] Garantir que segredos e dados sensíveis não sejam incluídos em logs ou mensagens de erro. Prompt de senha mascarado e sem default; `CryptoHelper` já não ecoa valores (coberto em `CryptoHelperTest`); `SensitiveDataExposureTest` protege contra `toString` com senha/chave. Erros de banco/JDBC ficam para a Fase 5.
 - [x] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização. `CLI_STORAGE_PATH` e `CLI_FILES_PATH` no `.env`; `AdminPathsValidator` exige caminho absoluto, cria o storage se faltar e falha na subida se algum diretório estiver ausente ou sem permissão.
-- [ ] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado.
+- [x] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado. `getStoragePath` normaliza e exige `startsWith(base)`; caso contrário lança `ErrorCode.PATH_OUTSIDE_STORAGE` (save e delete). Verificação é léxica: não resolve symlinks dentro do storage.
 - [ ] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup.
 - [ ] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico.
 
