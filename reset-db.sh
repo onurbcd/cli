@@ -1,11 +1,11 @@
 #!/bin/bash
 
-# Script para resetar o container do PostgreSQL
-# Uso: ./reset-db.sh [--persist [--wipe]]
-#   (sem flags)       dev: sem volume; TODOS os dados sao perdidos a cada execucao.
-#   --persist         prod: dados em volume nomeado; o container e recriado e os dados sobrevivem.
-#                     Atencao: usuario/senha do banco so valem na primeira criacao do volume.
-#   --persist --wipe  tambem apaga o volume (perda total de dados).
+# Script to reset the PostgreSQL container
+# Usage: ./reset-db.sh [--persist [--wipe]]
+#   (sem flags)       dev: no volume; ALL data is lost on every run.
+#   --persist         prod: data in a named volume; the container is recreated and the data survives.
+#                     Note: the database user/password only apply when the volume is first created.
+#   --persist --wipe  also deletes the volume (total data loss).
 
 set -e
 
@@ -49,49 +49,49 @@ echo "🔄 Reset PostgreSQL Container"
 echo "=========================================="
 echo ""
 
-# Verificar se o container existe e está rodando
+# Check whether the container exists and is running
 if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-    echo "📦 Container '${CONTAINER_NAME}' encontrado."
+    echo "📦 Container '${CONTAINER_NAME}' found."
 
-    # Parar o container se estiver rodando
+    # Stop the container if it is running
     if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
-        echo "⏹️  Parando container..."
+        echo "⏹️  Stopping container..."
         docker stop "${CONTAINER_NAME}"
     fi
 
-    # Remover o container
-    echo "🗑️  Removendo container..."
+    # Remove the container
+    echo "🗑️  Removing container..."
     docker rm "${CONTAINER_NAME}"
-    echo "✅ Container removido com sucesso!"
+    echo "✅ Container removed successfully!"
 else
-    echo "ℹ️  Container '${CONTAINER_NAME}' não existe."
+    echo "ℹ️  Container '${CONTAINER_NAME}' does not exist."
 fi
 
 if [ "${PERSIST}" = true ] && [ "${WIPE}" = true ]; then
-    echo "🧨 Removendo volume '${VOLUME_NAME}' (todos os dados serao perdidos)..."
-    docker volume rm "${VOLUME_NAME}" 2>/dev/null || echo "ℹ️  Volume '${VOLUME_NAME}' não existe."
+    echo "🧨 Removing volume '${VOLUME_NAME}' (all data will be lost)..."
+    docker volume rm "${VOLUME_NAME}" 2>/dev/null || echo "ℹ️  Volume '${VOLUME_NAME}' does not exist."
 fi
 
 VOLUME_ARGS=()
 if [ "${PERSIST}" = true ]; then
     VOLUME_ARGS=(-v "${VOLUME_NAME}:/var/lib/postgresql/data")
-    echo "💾 Modo persistente: dados no volume '${VOLUME_NAME}'."
+    echo "💾 Persistent mode: data in volume '${VOLUME_NAME}'."
 else
-    echo "🧹 Modo dev: sem volume, os dados sao descartaveis."
+    echo "🧹 Dev mode: no volume, data is disposable."
 fi
 
 echo ""
-echo "🌐 Verificando Docker network..."
+echo "🌐 Checking Docker network..."
 if docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
-    echo "✅ Network '${NETWORK_NAME}' já existe."
+    echo "✅ Network '${NETWORK_NAME}' already exists."
 else
-    echo "📡 Criando network '${NETWORK_NAME}'..."
+    echo "📡 Creating network '${NETWORK_NAME}'..."
     docker network create "${NETWORK_NAME}"
-    echo "✅ Network criada com sucesso!"
+    echo "✅ Network created successfully!"
 fi
 
 echo ""
-echo "🚀 Criando novo container..."
+echo "🚀 Creating new container..."
 docker run --name "${CONTAINER_NAME}" -d \
     --network "${NETWORK_NAME}" \
     -p "127.0.0.1:${POSTGRES_PORT}:5432" \
@@ -102,17 +102,17 @@ docker run --name "${CONTAINER_NAME}" -d \
     "postgres:${POSTGRES_VERSION}"
 
 echo ""
-echo "⏳ Aguardando PostgreSQL inicializar..."
+echo "⏳ Waiting for PostgreSQL to start..."
 sleep 3
 
-# Verificar se o container está rodando
+# Check whether the container is running
 if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
     echo ""
     echo "=========================================="
-    echo "✅ PostgreSQL resetado com sucesso!"
+    echo "✅ PostgreSQL reset successfully!"
     echo "=========================================="
     echo ""
-    echo "📋 Informações de conexão:"
+    echo "📋 Connection information:"
     echo "   Host: localhost (ou ${CONTAINER_NAME} via Docker network)"
     echo "   Port: ${POSTGRES_PORT}"
     echo "   Database: ${POSTGRES_DB}"
@@ -121,6 +121,6 @@ if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
     echo ""
 else
     echo ""
-    echo "❌ Erro ao criar o container!"
+    echo "❌ Error creating the container!"
     exit 1
 fi

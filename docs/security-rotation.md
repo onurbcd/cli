@@ -1,33 +1,33 @@
-# Avaliação de rotação de credenciais e chaves
+# Credential and key rotation assessment
 
-Avaliação feita na Fase 3 do `TODO.md`. Nenhum valor secreto é registrado aqui.
+Assessment made in Phase 3 of `TODO.md`. No secret value is recorded here.
 
-## Situação
+## Situation
 
-- O repositório `onurbcd/cli` é **público** no GitHub.
-- O commit `a9c85e2` (2023-11-24) colocou `admin.crypto.key1` (chave AES) e `admin.crypto.key2` (IV) em `application.yml`. Credenciais do banco apareceram em `application.yml` e `reset-db.sh` até o commit `1262c38`, que as moveu para `.env`.
-- Remover os valores do código não os remove do histórico. Qualquer pessoa com acesso ao repositório consegue recuperá-los.
-- Em 2026-11-27, o `.env` local ainda usava a **mesma chave e o mesmo IV** presentes no histórico. A senha do banco não pôde ser comparada com confiança.
+- The `onurbcd/cli` repository is **public** on GitHub.
+- Commit `a9c85e2` (2023-11-24) put `admin.crypto.key1` (AES key) and `admin.crypto.key2` (IV) in `application.yml`. Database credentials appeared in `application.yml` and `reset-db.sh` up to commit `1262c38`, which moved them to `.env`.
+- Removing the values from the code does not remove them from the history. Anyone with access to the repository can recover them.
+- On 2026-11-27, the local `.env` still used the **same key and the same IV** present in the history. The database password could not be compared reliably.
 
-## Premissa
+## Premise
 
-Os dados da base podem ser apagados. Por isso a rotação não precisa preservar nem migrar registros: troca-se o valor no `.env` e recria-se o banco.
+The data in the database can be erased. Therefore the rotation does not need to preserve or migrate records: change the value in `.env` and recreate the database.
 
-## Decisões
+## Decisions
 
-| Item | Decisão | Motivo |
-|------|---------|--------|
-| `CLI_DB_PASSWORD` | **Rotacionar** | O valor antigo é público. Basta trocar no `.env` e recriar o banco com `./reset-db.sh`. |
-| `CLI_CRYPTO_KEY1` / `CLI_CRYPTO_KEY2` | **Rotacionar** | Comprometidos: decifram tudo que está em `secret`. Como os dados são descartáveis, não há re-criptografia; os registros antigos são apagados com o reset. |
-| Segredos guardados na tabela `secret` | **Trocar nos serviços de origem** | Se o banco ou um dump tiver saído da máquina, o conteúdo é legível com as chaves públicas. |
-| Reescrever o histórico (`git filter-repo`) | **Não fazer** | Valores já expostos podem ter sido copiados; só a rotação resolve. Reescrever quebraria clones sem ganho real. |
+| Item | Decision | Reason |
+|------|----------|--------|
+| `CLI_DB_PASSWORD` | **Rotate** | The old value is public. Just change it in `.env` and recreate the database with `./reset-db.sh`. |
+| `CLI_CRYPTO_KEY1` / `CLI_CRYPTO_KEY2` | **Rotate** | Compromised: they decrypt everything in `secret`. Since the data is disposable, there is no re-encryption; the old records are erased by the reset. |
+| Secrets stored in the `secret` table | **Change at the originating services** | If the database or a dump has left the machine, the content is readable with the public keys. |
+| Rewrite the history (`git filter-repo`) | **Do not do it** | Exposed values may already have been copied; only rotation solves it. Rewriting would break clones with no real gain. |
 
-## Procedimento
+## Procedure
 
-1. Gere valores novos: senha do banco, chave AES (`openssl rand -base64 32`).
-2. Atualize `CLI_DB_PASSWORD` e `CLI_CRYPTO_KEY` (Base64 de 32 bytes; ver [`secrets-storage.md`](secrets-storage.md)) no `.env`.
-3. Rode `./reset-db.sh`. Isso remove o container `postgres-cli` e cria outro com a senha nova. Como o script não usa volume, **todos os dados são perdidos**, inclusive os registros cifrados com as chaves antigas.
-4. Inicie a aplicação; o Flyway recria o esquema.
-5. Troque nos serviços de origem os segredos reais que passaram pelo app.
+1. Generate new values: database password, AES key (`openssl rand -base64 32`).
+2. Update `CLI_DB_PASSWORD` and `CLI_CRYPTO_KEY` (Base64 of 32 bytes; see [`secrets-storage.md`](secrets-storage.md)) in `.env`.
+3. Run `./reset-db.sh`. This removes the `postgres-cli` container and creates another one with the new password. Since the script does not use a volume, **all data is lost**, including the records encrypted with the old keys.
+4. Start the application; Flyway recreates the schema.
+5. Change at the originating services the real secrets that went through the app.
 
-A migração para criptografia autenticada (próximo item da Fase 3) não precisa converter dados antigos. Basta que a versão nova use a chave nova. Se algum dia houver dados que precisem sobreviver a uma troca de algoritmo, será preciso decifrar com a chave antiga e cifrar de novo numa única transação.
+The migration to authenticated encryption (next item of Phase 3) does not need to convert old data. The new version just has to use the new key. If there is ever data that must survive an algorithm change, it will have to be decrypted with the old key and encrypted again in a single transaction.

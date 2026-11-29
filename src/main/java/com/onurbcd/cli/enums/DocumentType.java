@@ -6,67 +6,66 @@ import lombok.RequiredArgsConstructor;
 public enum DocumentType implements Codeable {
 
     /**
-     * Boleto bancário - documento de pagamento emitido por instituições financeiras
-     * utilizado para quitar dívidas, contas ou serviços. Contém código de barras
-     * para pagamento em bancos, lotéricas ou canais digitais.
+     * Boleto (Brazilian bank payment slip) - payment document issued by financial institutions
+     * and used to settle debts, bills or services. Contains a barcode
+     * for payment at banks, lottery outlets or digital channels.
      */
     BILLET("boleto"),
 
     /**
-     * Fatura - documento comercial que detalha produtos ou serviços fornecidos,
-     * valores, condições de pagamento e prazo de vencimento. Serve como
-     * instrumento de cobrança e comprovante fiscal da transação comercial.
+     * Invoice - commercial document that details the products or services provided,
+     * amounts, payment terms and due date. Serves as a
+     * collection instrument and tax receipt for the commercial transaction.
      */
     INVOICE("fatura"),
 
     /**
-     * Conta - documento que representa uma cobrança por serviços específicos.
-     * Utilizado para casos como faxina, contador, vigilante ou conta de água,
-     * onde o serviço é prestado periodicamente e gera uma cobrança regular.
+     * Bill - document that represents a charge for specific services.
+     * Used for cases such as cleaning, accountant, security guard or water bill,
+     * where the service is provided periodically and generates a regular charge.
      */
     BILL("conta"),
 
     /**
-     * DARF (Documento de Arrecadação da Receita Federal) - formulário oficial
-     * utilizado para pagamento de tributos federais como Imposto de Renda,
-     * PIS, COFINS, CSLL e IPI. Emitido pela Receita Federal do Brasil.
+     * DARF (Documento de Arrecadação da Receita Federal, Federal Revenue Collection Document) - official form
+     * used to pay federal taxes such as income tax,
+     * PIS, COFINS, CSLL and IPI. Issued by the Brazilian Federal Revenue Service.
      */
     DARF("darf"),
 
     /**
-     * DAS (Documento de Arrecadação do Simples Nacional) - guia única de
-     * pagamento para empresas optantes pelo Simples Nacional. Unifica diversos
-     * tributos federais (IRPJ, CSLL, PIS, COFINS, IPI, CPP, ISS e ICMS) em
-     * um único documento.
+     * DAS (Documento de Arrecadação do Simples Nacional, Simples Nacional Collection Document) - single payment
+     * slip for companies enrolled in the Simples Nacional regime (simplified tax regime for small businesses).
+     * Unifies several federal taxes (IRPJ, CSLL, PIS, COFINS, IPI, CPP, ISS and ICMS) into
+     * a single document.
      */
     DAS("das"),
 
     /**
-     * Recibo - documento que comprova o recebimento de pagamento ou entrega
-     * de mercadorias/serviços. Utilizado para casos como pagamento ao vigilante,
-     * servindo como prova formal de que a transação foi concluída.
+     * Receipt - document that proves receipt of payment or delivery
+     * of goods/services. Used for cases such as payment to the security guard,
+     * serving as formal proof that the transaction was completed.
      */
     RECEIPT("recibo"),
 
     /**
-     * Papel - documento físico que não existe em formato digital original.
-     * Pode ser escaneado ou digitalizado posteriormente para armazenamento
-     * e processamento eletrônico, mas sua origem é um documento material.
+     * Paper - physical document that does not exist in an original digital format.
+     * It can be scanned or digitized later for electronic storage
+     * and processing, but its origin is a material document.
      */
     PAPER("papel"),
 
     /**
-     * IPTU (Imposto sobre a Propriedade Predial e Territorial Urbana) - tributo
-     * municipal cobrado anualmente sobre imóveis urbanos. Também conhecido como
-     * Imposto Predial e Territorial Urbano, financia serviços públicos municipais.
+     * IPTU (Imposto sobre a Propriedade Predial e Territorial Urbana, Urban Property and Land Tax) - municipal
+     * tax charged annually on urban real estate. Funds municipal public services.
      */
     IPTU("iptu"),
 
     /**
-     * Comprovante - documento que serve como prova ou evidência de uma
-     * transação, pagamento, serviço prestado ou qualquer outra ação que
-     * necessite de confirmação oficial. Pode ser utilizado em diversos contextos
-     * como comprovante de pagamento, inscrição, entrega ou participação.
+     * Voucher - document that serves as proof or evidence of a
+     * transaction, payment, service rendered or any other action that
+     * requires official confirmation. Can be used in several contexts
+     * such as proof of payment, enrollment, delivery or participation.
      */
     VOUCHER("comprovante");
 

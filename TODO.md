@@ -1,103 +1,104 @@
-# Plano de evolução do repositório
+# Repository evolution plan
 
-Este arquivo é o ponto de acompanhamento das melhorias acordadas para o repositório. As fases estão numeradas e devem ser executadas na ordem indicada, salvo repriorização explícita. Marque uma tarefa como concluída (`[x]`) somente depois de implementar e verificar o resultado. Ao retomar o trabalho, consulte primeiro este arquivo e escolha a próxima tarefa pendente da fase ativa.
+This file tracks the agreed improvements for the repository. The phases are numbered and must be executed in the given order, unless explicitly reprioritized. Mark a task as done (`[x]`) only after implementing it and verifying the result. When resuming work, read this file first and pick the next pending task of the active phase.
 
-## Estado geral
+## Overall status
 
-- Fase ativa: **4 — Consistência de ambiente e documentação**
-- A fase 1 está em andamento; os itens já verificados nesta migração estão marcados abaixo.
-- `todo-list` foi revisado e seus itens foram incorporados abaixo; o arquivo original foi preservado.
+- Active phase: **4 — Environment consistency and documentation**
+- Phase 1 was in progress; the items already verified in this migration are ticked below.
+- `todo-list` was reviewed and its items were incorporated below; the original file was preserved.
 
-## Fase 1 — Atualização da plataforma e dependências
+## Phase 1 — Platform and dependency upgrade
 
-Atualizar o conjunto de dependências e ferramentas antes de iniciar as demais mudanças, adotando Java 25 e Spring Boot 4. Verificar compatibilidade entre todos os componentes, plugins Maven, processadores de anotações e ferramentas de qualidade.
+Upgrade the set of dependencies and tools before starting the other changes, adopting Java 25 and Spring Boot 4. Verify compatibility across all components, Maven plugins, annotation processors and quality tools.
 
-- [x] Migrar a compilação e execução do Java 21 para Java 25; atualizar propriedades, documentação, CI e configuração de IDE/repositório quando aplicável.
-- [x] Atualizar todas as dependências diretas e transitivas gerenciadas, incluindo Spring Boot para a versão 4 e Spring Shell para uma versão compatível.
-- [x] Atualizar plugins Maven, Maven Wrapper e ferramentas auxiliares (JaCoCo, Sonar, compilador e processadores de anotações) para versões compatíveis.
-- [x] Remover versões explicitamente fixadas quando houver gerenciamento adequado pelo BOM; manter versões explícitas somente quando justificadas.
-- [x] Resolver incompatibilidades de Jakarta, Hibernate/JPA, QueryDSL, MapStruct, Lombok, Flyway/PostgreSQL e Jackson decorrentes da atualização.
-- [x] Confirmar que build, empacotamento, migrações e inicialização CLI funcionam na plataforma atualizada.
-- [x] Registrar no README os pré-requisitos atualizados e os comandos de desenvolvimento.
+- [x] Migrate compilation and execution from Java 21 to Java 25; update properties, documentation, CI and IDE/repository configuration where applicable.
+- [x] Update all direct and managed transitive dependencies, including Spring Boot to version 4 and Spring Shell to a compatible version.
+- [x] Update Maven plugins, Maven Wrapper and auxiliary tools (JaCoCo, Sonar, compiler and annotation processors) to compatible versions.
+- [x] Remove explicitly pinned versions when the BOM manages them properly; keep explicit versions only when justified.
+- [x] Resolve Jakarta, Hibernate/JPA, QueryDSL, MapStruct, Lombok, Flyway/PostgreSQL and Jackson incompatibilities caused by the upgrade.
+- [x] Confirm that build, packaging, migrations and CLI start-up work on the updated platform.
+- [x] Record the updated prerequisites and development commands in the README.
 
-## Fase 2 — Testes automatizados
+## Phase 2 — Automated tests
 
-Execução por checkpoints para facilitar revisão e commits independentes:
+Execution by checkpoints to make review and independent commits easier:
 
-1. Infraestrutura de testes, configuração isolada, documentação, e testes-base de utilitários, validadores e calendário.
-2. Testes dos serviços e regras de domínio, com foco primeiro nos fluxos de maior impacto.
-3. Testes dos comandos Spring Shell, incluindo parâmetros, fluxos e saída.
-4. Testes de integração com PostgreSQL/Testcontainers, migrações e consultas de persistência.
-5. Aumentar progressivamente os limites JaCoCo até 100% de linhas e branches do código de produção escrito à mão; excluir somente código gerado e bootstrap sem comportamento de domínio exercitável.
+1. Test infrastructure, isolated configuration, documentation, and base tests for utilities, validators and calendar.
+2. Tests for services and domain rules, focusing first on the highest-impact flows.
+3. Tests for the Spring Shell commands, including parameters, flows and output.
+4. Integration tests with PostgreSQL/Testcontainers, migrations and persistence queries.
+5. Progressively raise the JaCoCo thresholds up to 100% of lines and branches of the hand-written production code; exclude only generated code and bootstrap without exercisable domain behavior.
 
-**Retomada:** o checkpoint 1 foi implementado, mas ainda não foi executado nem verificado. Na próxima sessão, leia o resultado de `./mvnw test` informado pelo usuário; corrija eventuais falhas. Se passar, registre o checkpoint como concluído e comece o checkpoint 2, cobrindo os serviços e as regras de domínio. Os arquivos do checkpoint 1 são `pom.xml`, `README.md`, `src/test/resources/application.properties` e os testes em `src/test/java/com/onurbcd/cli/{util,validator,service,persistency/repository}`. Não marque as tarefas da Fase 2 abaixo como concluídas antes dessa verificação.
+**Resuming:** checkpoint 1 was implemented, but has not been run or verified yet. In the next session, read the `./mvnw test` result reported by the user; fix any failures. If it passes, record the checkpoint as done and start checkpoint 2, covering services and domain rules. The checkpoint 1 files are `pom.xml`, `README.md`, `src/test/resources/application.properties` and the tests in `src/test/java/com/onurbcd/cli/{util,validator,service,persistency/repository}`. Do not tick the Phase 2 tasks below as done before that verification.
 
-- [x] Criar testes unitários em `src/test/java`, seguindo os pacotes de produção e sufixo `*Test`.
-- [x] Cobrir primeiro regras de serviço, validadores, conversores e fluxos com maior impacto.
-- [x] Testar comandos Spring Shell: parâmetros, fluxos e resultados apresentados.
-- [x] Criar testes de integração de persistência e migrações com PostgreSQL real de teste ou banco em memória compatível; avaliar Testcontainers.
-- [x] Criar configuração de teste isolada, sem depender de credenciais ou caminhos locais.
-- [x] Estabelecer critérios de cobertura úteis e confirmar relatório JaCoCo no `verify`.
+- [x] Create unit tests in `src/test/java`, following the production packages and the `*Test` suffix.
+- [x] Cover first service rules, validators, converters and the highest-impact flows.
+- [x] Test the Spring Shell commands: parameters, flows and presented results.
+- [x] Create persistence and migration integration tests with a real test PostgreSQL or a compatible in-memory database; evaluate Testcontainers.
+- [x] Create an isolated test configuration, without depending on credentials or local paths.
+- [x] Establish useful coverage criteria and confirm the JaCoCo report in `verify`.
 
-## Fase 3 — Configuração e segurança
+## Phase 3 — Configuration and security
 
-- [x] Remover credenciais e chaves criptográficas fixas de `application.yml` e `reset-db.sh`; fornecer valores por variáveis de ambiente ou configuração local ignorada pelo Git.
-- [x] Avaliar rotação das credenciais/chaves que possam ter sido usadas fora de ambientes descartáveis. Avaliação em [`docs/security-rotation.md`](docs/security-rotation.md): chaves AES e senha do banco estão no histórico público e devem ser rotacionadas; como os dados são descartáveis, a rotação é trocar os valores no `.env` e rodar `./reset-db.sh`, sem migrar dados.
-- [x] Revisar o armazenamento de segredos: substituir AES/CBC com IV fixo por criptografia autenticada e documentar uma migração compatível com dados existentes. AES-256-GCM com IV aleatório e formato `v2:`; migração (corte limpo) em [`docs/secrets-storage.md`](docs/secrets-storage.md).
-- [x] Garantir que segredos e dados sensíveis não sejam incluídos em logs ou mensagens de erro. Prompt de senha mascarado e sem default; `CryptoHelper` já não ecoa valores (coberto em `CryptoHelperTest`); `SensitiveDataExposureTest` protege contra `toString` com senha/chave. Erros de banco/JDBC ficam para a Fase 5.
-- [x] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização. `CLI_STORAGE_PATH` e `CLI_FILES_PATH` no `.env`; `AdminPathsValidator` exige caminho absoluto, cria o storage se faltar e falha na subida se algum diretório estiver ausente ou sem permissão.
-- [x] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado. `getStoragePath` normaliza e exige `startsWith(base)`; caso contrário lança `ErrorCode.PATH_OUTSIDE_STORAGE` (save e delete). Verificação é léxica: não resolve symlinks dentro do storage.
-- [x] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup. Porta do Postgres só em `127.0.0.1`; `reset-db.sh` com modo dev (descartável) e `--persist` (volume); `backup.sh` (dump + tar, `600`); `AdminPathsValidator` exige storage `700` e files sem escrita para grupo/outros. Superusuário no app mantido como risco aceito. Ver [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
-- [x] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico. Root `WARN` e `com.onurbcd.cli` `INFO` (antes `root: off`); console só com `ERROR` e arquivo rotativo `logs/cli.log` (`CLI_LOG_PATH` opcional); perfil `dev` com `DEBUG` e SQL sem valores vinculados. Coberto por `LoggingConfigurationTest`; ver seção Logging do `README.md`.
+- [x] Remove hardcoded credentials and cryptographic keys from `application.yml` and `reset-db.sh`; provide values through environment variables or local configuration ignored by Git.
+- [x] Assess rotating the credentials/keys that may have been used outside disposable environments. Assessment in [`docs/security-rotation.md`](docs/security-rotation.md): the AES keys and the database password are in the public history and must be rotated; since the data is disposable, rotation means changing the values in `.env` and running `./reset-db.sh`, without migrating data.
+- [x] Review secrets storage: replace AES/CBC with a fixed IV by authenticated encryption and document a migration compatible with existing data. AES-256-GCM with random IV and `v2:` format; migration (clean cut) in [`docs/secrets-storage.md`](docs/secrets-storage.md).
+- [x] Ensure that secrets and sensitive data are not included in logs or error messages. Masked password prompt with no default; `CryptoHelper` no longer echoes values (covered in `CryptoHelperTest`); `SensitiveDataExposureTest` guards against `toString` leaking a password/key. Database/JDBC errors are left for Phase 5.
+- [x] Externalize local storage and file paths, with clear validation at start-up. `CLI_STORAGE_PATH` and `CLI_FILES_PATH` in `.env`; `AdminPathsValidator` requires an absolute path, creates the storage if missing and fails start-up if any directory is missing or without permission.
+- [x] Validate that paths resolved in `StorageService` stay inside the configured base directory. `getStoragePath` normalizes and requires `startsWith(base)`; otherwise it throws `ErrorCode.PATH_OUTSIDE_STORAGE` (save and delete). The check is lexical: it does not resolve symlinks inside the storage.
+- [x] Review database and document directory permissions, plus the backup strategy. Postgres port only on `127.0.0.1`; `reset-db.sh` with dev mode (disposable) and `--persist` (volume); `backup.sh` (dump + tar, `600`); `AdminPathsValidator` requires storage `700` and files not writable by group/others. Superuser in the app kept as an accepted risk. See [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+- [x] Configure log levels per environment without disabling all the information needed for diagnostics. Root `WARN` and `com.onurbcd.cli` `INFO` (previously `root: off`); console only with `ERROR` and rotating file `logs/cli.log` (optional `CLI_LOG_PATH`); `dev` profile with `DEBUG` and SQL without bound values. Covered by `LoggingConfigurationTest`; see the Logging section of `README.md`.
 
-## Fase 4 — Consistência de ambiente e documentação
+## Phase 4 — Environment consistency and documentation
 
-- [ ] Alinhar nomes de banco, usuário, contêiner e credenciais entre `application.yml`, `README.md` e `reset-db.sh`.
-- [ ] Documentar como iniciar PostgreSQL local, configurar variáveis e executar a aplicação em ambiente de desenvolvimento e teste.
-- [ ] Revisar `reset-db.sh` para explicitar o impacto sobre dados e verificar comportamento de volumes/persistência.
-- [ ] Atualizar a descrição do projeto e exemplos para refletirem o uso real do CLI.
+- [x] Translate all existing documentation to English: javadoc, comments, .md files, etc. Enum display labels (e.g. `"Saída"`) are domain data shown by the CLI and were intentionally kept in Portuguese.
+- [ ] Align database, user, container and credential names across `application.yml`, `README.md` and `reset-db.sh`.
+- [ ] Document how to start a local PostgreSQL, configure variables and run the application in development and test environments.
+- [ ] Review `reset-db.sh` to make the impact on data explicit and verify volume/persistence behavior.
+- [ ] Update the project description and examples to reflect the real use of the CLI.
 
-## Fase 5 — Persistência, transações e erros
+## Phase 5 — Persistence, transactions and errors
 
-- [ ] Tratar erros conhecidos do banco com mensagens de domínio úteis, incluindo violações de constraints.
-- [ ] Injetar beans necessários em validadores de constraints, quando aplicável.
-- [ ] Garantir consistência entre transações de banco e arquivos multipart: remover arquivos se a transação falhar ou gravar no storage somente após o commit.
-- [ ] Revisar limites e restrições de integridade das migrações e entidades sem alterar migrações já aplicadas; mudanças de esquema devem usar novas migrações Flyway.
+- [ ] Handle known database errors with useful domain messages, including constraint violations.
+- [ ] Inject the required beans into constraint validators, where applicable.
+- [ ] Ensure consistency between database transactions and multipart files: remove files if the transaction fails or write to the storage only after the commit.
+- [ ] Review limits and integrity constraints of the migrations and entities without changing already applied migrations; schema changes must use new Flyway migrations.
 
-## Fase 6 — Funcionalidades e refatorações
+## Phase 6 — Features and refactorings
 
-- [ ] Criar visualização em árvore para categorias.
-- [x] Exibir um contador de segundos durante a inicialização do CLI, até o shell ficar pronto. `StartupCounter` (thread daemon) inicia no `main` e é parado no `ApplicationStartedEvent`; coberto por `StartupCounterTest` (100% linhas, PIT 12/12) e protegido no gate do JaCoCo. Adicionado fora de ordem a pedido do usuário; a fase ativa continua sendo a 4.
-- [ ] Refatorar sequência: avaliar remoção de `update sequence` e uso apenas de operação de troca (`swap sequence`), com testes cobrindo conflitos e limites.
-- [ ] Completar o comando `version` com informações úteis da versão da aplicação.
-- [ ] Avaliar organização de código por funcionalidade/domínio conforme o projeto crescer, sem reorganização ampla sem benefício comprovado.
+- [ ] Create a tree view for categories.
+- [x] Show a seconds counter during CLI start-up, until the shell is ready. `StartupCounter` (daemon thread) starts in `main` and is stopped on `ApplicationStartedEvent`; covered by `StartupCounterTest` (100% lines, PIT 12/12) and protected in the JaCoCo gate. Added out of order at the user's request; the active phase remains 4.
+- [ ] Refactor sequence: evaluate removing `update sequence` and using only the swap operation (`swap sequence`), with tests covering conflicts and limits.
+- [ ] Complete the `version` command with useful application version information.
+- [ ] Evaluate organizing code by feature/domain as the project grows, without a broad reorganization lacking proven benefit.
 
-## Fase 7 — Qualidade contínua
+## Phase 7 — Continuous quality
 
-- [ ] Configurar workflow/pipeline de qualidade e apontá-lo para a instância SonarQube disponível na máquina antiga, conforme o ambiente permitir.
-- [ ] Definir verificações automatizadas de compilação, testes, cobertura e análise estática.
-- [ ] Documentar execução local e configuração do pipeline.
+- [ ] Set up a quality workflow/pipeline and point it at the SonarQube instance available on the old machine, as the environment allows.
+- [ ] Define automated checks for compilation, tests, coverage and static analysis.
+- [ ] Document local execution and pipeline configuration.
 
-## Retrato inicial do projeto
+## Initial snapshot of the project
 
-- Aplicação CLI de módulo Maven, com Java 21 no estado inicial, Spring Boot 3.5.11 e Spring Shell 3.4.1.
-- 227 arquivos Java sob `src/main/java/com/onurbcd/cli`, organizados principalmente por responsabilidade: `command`, `service`, `persistency`, `dto`, `param`, `mapper`, `validator`, `config`, `factory`, `helper`, `formatter` e `util`.
-- PostgreSQL com Spring Data JPA/Hibernate; Flyway com 11 migrações; QueryDSL para predicados; MapStruct e Lombok para mapeamento e código repetitivo.
-- Outras dependências e ferramentas incluem Jakarta Validation, Jackson, Apache Commons Lang, SpotBugs annotations, Maven Wrapper, JaCoCo e configuração Sonar.
-- Não havia classes de teste Java em `src/test`; havia apenas `src/test/resources/application.properties` vazio.
-- A arquitetura em camadas existente é adequada como base: comandos devem delegar regras a serviços, serviços coordenam transações e repositórios encapsulam acesso/consultas. Uma organização por domínio pode ser avaliada incrementalmente.
-- Configuração runtime em `src/main/resources/application.yml`; migrações futuras devem seguir `V<número>__descrição.sql` e não reescrever migrações aplicadas.
-- `.editorconfig` estabelece UTF-8, LF, quatro espaços em Java e dois em XML/YAML.
+- Maven module CLI application, with Java 21 in the initial state, Spring Boot 3.5.11 and Spring Shell 3.4.1.
+- 227 Java files under `src/main/java/com/onurbcd/cli`, organized mainly by responsibility: `command`, `service`, `persistency`, `dto`, `param`, `mapper`, `validator`, `config`, `factory`, `helper`, `formatter` and `util`.
+- PostgreSQL with Spring Data JPA/Hibernate; Flyway with 11 migrations; QueryDSL for predicates; MapStruct and Lombok for mapping and boilerplate.
+- Other dependencies and tools include Jakarta Validation, Jackson, Apache Commons Lang, SpotBugs annotations, Maven Wrapper, JaCoCo and Sonar configuration.
+- There were no Java test classes in `src/test`; there was only an empty `src/test/resources/application.properties`.
+- The existing layered architecture is a suitable base: commands should delegate rules to services, services coordinate transactions and repositories encapsulate access/queries. A domain-based organization can be evaluated incrementally.
+- Runtime configuration in `src/main/resources/application.yml`; future migrations must follow `V<number>__description.sql` and not rewrite applied migrations.
+- `.editorconfig` establishes UTF-8, LF, four spaces in Java and two in XML/YAML.
 
-## Comandos de referência
+## Reference commands
 
-- `./mvnw clean package` — compilar e empacotar.
-- `./mvnw test` — executar testes.
-- `./mvnw spring-boot:run` — iniciar o CLI.
-- `./mvnw verify` — validar o build e gerar relatório JaCoCo.
+- `./mvnw clean package` — compile and package.
+- `./mvnw test` — run tests.
+- `./mvnw spring-boot:run` — start the CLI.
+- `./mvnw verify` — validate the build and generate the JaCoCo report.
 
-## Observações para retomada
+## Notes for resuming
 
-- O nome do arquivo encontrado no repositório foi `todo-list`, não `todo.txt`; seu conteúdo foi incorporado neste plano e o original foi mantido.
-- O `AGENTS.md` deve apontar para este arquivo. Atualize essa referência se o plano for renomeado.
-- Ao concluir uma tarefa, marque o checkbox correspondente e atualize a fase ativa. Não marcar itens como concluídos apenas por intenção ou por execução sem verificação.
+- The file found in the repository was named `todo-list`, not `todo.txt`; its content was incorporated into this plan and the original was kept.
+- `AGENTS.md` must point to this file. Update that reference if the plan is renamed.
+- When completing a task, tick the corresponding checkbox and update the active phase. Do not tick items as done merely by intention or by running without verification.

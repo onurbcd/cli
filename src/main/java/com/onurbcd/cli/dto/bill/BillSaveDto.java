@@ -70,7 +70,7 @@ public class BillSaveDto extends PrimeSaveDto {
     @NotNull(message = "Closed is required.")
     private Boolean closed;
 
-    private UUID balanceId; // O que vai ser feito com o balance que já existe?
+    private UUID balanceId; // What will be done with the balance that already exists?
 
     @NotNull(message = "Payment type is required.")
     private PaymentType paymentType;
