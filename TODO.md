@@ -67,6 +67,7 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 ## Fase 6 — Funcionalidades e refatorações
 
 - [ ] Criar visualização em árvore para categorias.
+- [x] Exibir um contador de segundos durante a inicialização do CLI, até o shell ficar pronto. `StartupCounter` (thread daemon) inicia no `main` e é parado no `ApplicationStartedEvent`; coberto por `StartupCounterTest` (100% linhas, PIT 12/12) e protegido no gate do JaCoCo. Adicionado fora de ordem a pedido do usuário; a fase ativa continua sendo a 4.
 - [ ] Refatorar sequência: avaliar remoção de `update sequence` e uso apenas de operação de troca (`swap sequence`), com testes cobrindo conflitos e limites.
 - [ ] Completar o comando `version` com informações úteis da versão da aplicação.
 - [ ] Avaliar organização de código por funcionalidade/domínio conforme o projeto crescer, sem reorganização ampla sem benefício comprovado.

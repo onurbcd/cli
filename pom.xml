@@ -311,6 +311,7 @@
                             <haltOnFailure>true</haltOnFailure>
                             <includes>
                                 <include>${jacoco.check.includes}</include>
+                                <include>com/onurbcd/cli/StartupCounter.class</include>
                                 <include>com/onurbcd/cli/command/**/*.class</include>
                                 <include>com/onurbcd/cli/config/**/*.class</include>
                                 <include>com/onurbcd/cli/dto/**/*.class</include>
