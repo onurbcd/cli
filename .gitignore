@@ -35,3 +35,6 @@ build/
 ### Others ###
 .env
 spring-shell.log
+
+### Backups ###
+backups/

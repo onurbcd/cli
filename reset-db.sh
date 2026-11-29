@@ -1,7 +1,11 @@
 #!/bin/bash
 
 # Script para resetar o container do PostgreSQL
-# Uso: ./reset-db.sh
+# Uso: ./reset-db.sh [--persist [--wipe]]
+#   (sem flags)       dev: sem volume; TODOS os dados sao perdidos a cada execucao.
+#   --persist         prod: dados em volume nomeado; o container e recriado e os dados sobrevivem.
+#                     Atencao: usuario/senha do banco so valem na primeira criacao do volume.
+#   --persist --wipe  tambem apaga o volume (perda total de dados).
 
 set -e
 
@@ -22,6 +26,20 @@ if [ -z "${POSTGRES_USER}" ] || [ -z "${POSTGRES_PASSWORD}" ]; then
     echo "❌ CLI_DB_USERNAME and CLI_DB_PASSWORD must be set in the environment or in .env (see .env.example)."
     exit 1
 fi
+PERSIST=false
+WIPE=false
+for arg in "$@"; do
+    case "${arg}" in
+        --persist) PERSIST=true ;;
+        --wipe) WIPE=true ;;
+        *) echo "❌ Unknown option: ${arg} (use --persist and/or --wipe)."; exit 1 ;;
+    esac
+done
+if [ "${WIPE}" = true ] && [ "${PERSIST}" = false ]; then
+    echo "❌ --wipe only makes sense with --persist."
+    exit 1
+fi
+VOLUME_NAME="postgres-cli-data"
 POSTGRES_DB="cli"
 POSTGRES_PORT="5432"
 POSTGRES_VERSION="17"
@@ -49,6 +67,19 @@ else
     echo "ℹ️  Container '${CONTAINER_NAME}' não existe."
 fi
 
+if [ "${PERSIST}" = true ] && [ "${WIPE}" = true ]; then
+    echo "🧨 Removendo volume '${VOLUME_NAME}' (todos os dados serao perdidos)..."
+    docker volume rm "${VOLUME_NAME}" 2>/dev/null || echo "ℹ️  Volume '${VOLUME_NAME}' não existe."
+fi
+
+VOLUME_ARGS=()
+if [ "${PERSIST}" = true ]; then
+    VOLUME_ARGS=(-v "${VOLUME_NAME}:/var/lib/postgresql/data")
+    echo "💾 Modo persistente: dados no volume '${VOLUME_NAME}'."
+else
+    echo "🧹 Modo dev: sem volume, os dados sao descartaveis."
+fi
+
 echo ""
 echo "🌐 Verificando Docker network..."
 if docker network ls --format '{{.Name}}' | grep -q "^${NETWORK_NAME}$"; then
@@ -63,7 +94,8 @@ echo ""
 echo "🚀 Criando novo container..."
 docker run --name "${CONTAINER_NAME}" -d \
     --network "${NETWORK_NAME}" \
-    -p "${POSTGRES_PORT}:5432" \
+    -p "127.0.0.1:${POSTGRES_PORT}:5432" \
+    "${VOLUME_ARGS[@]}" \
     -e POSTGRES_USER="${POSTGRES_USER}" \
     -e POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
     -e POSTGRES_DB="${POSTGRES_DB}" \

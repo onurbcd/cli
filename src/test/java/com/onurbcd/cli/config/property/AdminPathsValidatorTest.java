@@ -11,7 +11,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -34,7 +36,9 @@ class AdminPathsValidatorTest {
     }
 
     private Path directory(String name) throws IOException {
-        return Files.createDirectory(root.resolve(name));
+        var directory = Files.createDirectory(root.resolve(name));
+        chmod(directory, "rwx------");
+        return directory;
     }
 
     private static void assumeNotPrivileged() {
@@ -55,9 +59,57 @@ class AdminPathsValidatorTest {
             var storage = directory("storage");
             var files = directory("files");
 
-            assertThatCode(() -> validator(storage.toString(), files.toString()).afterPropertiesSet())
+            var sut = validator(storage.toString(), files.toString());
+
+            assertThatCode(sut::afterPropertiesSet)
                     .doesNotThrowAnyException();
             assertThat(storage).isDirectory();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"rwxr-xr-x", "rwxrwx---", "rwx---r--", "rwx--x---", "rwx-w----"})
+        @DisplayName("should reject a storage directory reachable by group or others")
+        void givenSharedStorage_whenAfterPropertiesSet_shouldFail(String permissions) throws IOException {
+            var storage = directory("storage");
+            var files = directory("files").toString();
+            chmod(storage, permissions);
+
+            var sut = validator(storage.toString(), files);
+
+            assertThatThrownBy(sut::afterPropertiesSet)
+                    .isExactlyInstanceOf(IllegalStateException.class)
+                    .hasMessage(STORAGE_VAR + " is accessible by other users (" + permissions
+                            + "); restrict it, e.g. chmod 700 " + storage);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"rwxrwx---", "rwx---rwx", "rwx-w----", "rwx----w-"})
+        @DisplayName("should reject a files directory writable by group or others")
+        void givenWritableFiles_whenAfterPropertiesSet_shouldFail(String permissions) throws IOException {
+            var storage = directory("storage").toString();
+            var files = directory("files");
+            chmod(files, permissions);
+
+            var sut = validator(storage, files.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
+                    .isExactlyInstanceOf(IllegalStateException.class)
+                    .hasMessage(FILES_VAR + " is accessible by other users (" + permissions
+                            + "); restrict it, e.g. chmod go-w " + files);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"rwx------", "rwxr-xr-x", "rwxr-x---"})
+        @DisplayName("should accept a files directory that others can only read")
+        void givenReadOnlySharedFiles_whenAfterPropertiesSet_shouldPass(String permissions) throws IOException {
+            var storage = directory("storage").toString();
+            var files = directory("files");
+            chmod(files, permissions);
+
+            var sut = validator(storage, files.toString());
+
+            assertThatCode(sut::afterPropertiesSet)
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -69,6 +121,8 @@ class AdminPathsValidatorTest {
             validator(storage.toString(), files.toString()).afterPropertiesSet();
 
             assertThat(storage).isDirectory();
+            assertThat(Files.getPosixFilePermissions(storage))
+                    .isEqualTo(PosixFilePermissions.fromString("rwx------"));
         }
 
         @Test
@@ -77,7 +131,9 @@ class AdminPathsValidatorTest {
             var storage = directory("storage");
             var files = directory("files");
 
-            assertThatCode(() -> validator(storage + "/../storage", files + "/.").afterPropertiesSet())
+            var sut = validator(storage + "/../storage", files + "/.");
+
+            assertThatCode(sut::afterPropertiesSet)
                     .doesNotThrowAnyException();
         }
 
@@ -88,7 +144,9 @@ class AdminPathsValidatorTest {
         void givenNullOrBlankStorage_whenAfterPropertiesSet_shouldFail(String storage) throws IOException {
             var files = directory("files").toString();
 
-            assertThatThrownBy(() -> validator(storage, files).afterPropertiesSet())
+            var sut = validator(storage, files);
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(STORAGE_VAR + " must be set (see .env.example)");
         }
@@ -100,7 +158,9 @@ class AdminPathsValidatorTest {
         void givenNullOrBlankFiles_whenAfterPropertiesSet_shouldFail(String files) throws IOException {
             var storage = directory("storage").toString();
 
-            assertThatThrownBy(() -> validator(storage, files).afterPropertiesSet())
+            var sut = validator(storage, files);
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(FILES_VAR + " must be set (see .env.example)");
         }
@@ -108,7 +168,9 @@ class AdminPathsValidatorTest {
         @Test
         @DisplayName("should reject a storage path with an invalid character")
         void givenInvalidStorage_whenAfterPropertiesSet_shouldFail() {
-            assertThatThrownBy(() -> validator("/bad\0path", root.toString()).afterPropertiesSet())
+            var sut = validator("/bad\0path", root.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(STORAGE_VAR + " is not a valid path: /bad\0path")
                     .hasCauseInstanceOf(java.nio.file.InvalidPathException.class);
@@ -117,7 +179,9 @@ class AdminPathsValidatorTest {
         @Test
         @DisplayName("should reject a relative storage path")
         void givenRelativeStorage_whenAfterPropertiesSet_shouldFail() {
-            assertThatThrownBy(() -> validator("storage", root.toString()).afterPropertiesSet())
+            var sut = validator("storage", root.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(STORAGE_VAR + " must be an absolute path: storage");
         }
@@ -127,7 +191,9 @@ class AdminPathsValidatorTest {
         void givenRelativeFiles_whenAfterPropertiesSet_shouldFail() throws IOException {
             var storage = directory("storage").toString();
 
-            assertThatThrownBy(() -> validator(storage, "files").afterPropertiesSet())
+            var sut = validator(storage, "files");
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(FILES_VAR + " must be an absolute path: files");
         }
@@ -137,7 +203,9 @@ class AdminPathsValidatorTest {
         void givenStorageIsFile_whenAfterPropertiesSet_shouldFail() throws IOException {
             var storage = Files.createFile(root.resolve("storage"));
 
-            assertThatThrownBy(() -> validator(storage.toString(), root.toString()).afterPropertiesSet())
+            var sut = validator(storage.toString(), root.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(STORAGE_VAR + " cannot be created: " + storage)
                     .hasCauseInstanceOf(IOException.class);
@@ -149,7 +217,9 @@ class AdminPathsValidatorTest {
             var storage = directory("storage").toString();
             var files = root.resolve("missing");
 
-            assertThatThrownBy(() -> validator(storage, files.toString()).afterPropertiesSet())
+            var sut = validator(storage, files.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(FILES_VAR + " is not an existing directory: " + files);
             assertThat(files).doesNotExist();
@@ -161,7 +231,9 @@ class AdminPathsValidatorTest {
             var storage = directory("storage").toString();
             var files = Files.createFile(root.resolve("files"));
 
-            assertThatThrownBy(() -> validator(storage, files.toString()).afterPropertiesSet())
+            var sut = validator(storage, files.toString());
+
+            assertThatThrownBy(sut::afterPropertiesSet)
                     .isExactlyInstanceOf(IllegalStateException.class)
                     .hasMessage(FILES_VAR + " is not an existing directory: " + files);
         }
@@ -175,7 +247,9 @@ class AdminPathsValidatorTest {
             chmod(files, "---------");
 
             try {
-                assertThatThrownBy(() -> validator(storage, files.toString()).afterPropertiesSet())
+                var sut = validator(storage, files.toString());
+
+                assertThatThrownBy(sut::afterPropertiesSet)
                         .isExactlyInstanceOf(IllegalStateException.class)
                         .hasMessage(FILES_VAR + " is not readable: " + files);
             } finally {
@@ -192,7 +266,9 @@ class AdminPathsValidatorTest {
             chmod(storage, "r-x------");
 
             try {
-                assertThatThrownBy(() -> validator(storage.toString(), files).afterPropertiesSet())
+                var sut = validator(storage.toString(), files);
+
+                assertThatThrownBy(sut::afterPropertiesSet)
                         .isExactlyInstanceOf(IllegalStateException.class)
                         .hasMessage(STORAGE_VAR + " is not readable and writable: " + storage);
             } finally {
@@ -209,12 +285,59 @@ class AdminPathsValidatorTest {
             chmod(storage, "-wx------");
 
             try {
-                assertThatThrownBy(() -> validator(storage.toString(), files).afterPropertiesSet())
+                var sut = validator(storage.toString(), files);
+
+                assertThatThrownBy(sut::afterPropertiesSet)
                         .isExactlyInstanceOf(IllegalStateException.class)
                         .hasMessage(STORAGE_VAR + " is not readable and writable: " + storage);
             } finally {
                 chmod(storage, "rwx------");
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("createIfMissing")
+    class CreateIfMissing {
+
+        @Test
+        @DisplayName("should create the directory without POSIX attributes on non-POSIX file systems")
+        void givenNonPosix_whenCreateIfMissing_shouldCreateDirectory() {
+            var storage = root.resolve("plain");
+
+            AdminPathsValidator.createIfMissing(storage, false);
+
+            assertThat(storage).isDirectory();
+        }
+    }
+
+    @Nested
+    @DisplayName("requireNotShared")
+    class RequireNotShared {
+
+        @Test
+        @DisplayName("should skip the check on non-POSIX file systems")
+        void givenNonPosix_whenRequireNotShared_shouldNotFail() throws IOException {
+            var shared = directory("shared");
+            chmod(shared, "rwxrwxrwx");
+
+            var forbidden = Set.of(PosixFilePermission.OTHERS_WRITE);
+
+            assertThatCode(() -> AdminPathsValidator.requireNotShared(shared, STORAGE_VAR, forbidden, false))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("should fail when the permissions cannot be read")
+        void givenMissingPath_whenRequireNotShared_shouldFail() {
+            var missing = root.resolve("missing");
+
+            var forbidden = Set.of(PosixFilePermission.OTHERS_WRITE);
+
+            assertThatThrownBy(() -> AdminPathsValidator.requireNotShared(missing, STORAGE_VAR, forbidden, true))
+                    .isExactlyInstanceOf(IllegalStateException.class)
+                    .hasMessage(STORAGE_VAR + " permissions cannot be read: " + missing)
+                    .hasCauseInstanceOf(IOException.class);
         }
     }
 }

@@ -47,7 +47,7 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 - [x] Garantir que segredos e dados sensíveis não sejam incluídos em logs ou mensagens de erro. Prompt de senha mascarado e sem default; `CryptoHelper` já não ecoa valores (coberto em `CryptoHelperTest`); `SensitiveDataExposureTest` protege contra `toString` com senha/chave. Erros de banco/JDBC ficam para a Fase 5.
 - [x] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização. `CLI_STORAGE_PATH` e `CLI_FILES_PATH` no `.env`; `AdminPathsValidator` exige caminho absoluto, cria o storage se faltar e falha na subida se algum diretório estiver ausente ou sem permissão.
 - [x] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado. `getStoragePath` normaliza e exige `startsWith(base)`; caso contrário lança `ErrorCode.PATH_OUTSIDE_STORAGE` (save e delete). Verificação é léxica: não resolve symlinks dentro do storage.
-- [ ] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup.
+- [x] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup. Porta do Postgres só em `127.0.0.1`; `reset-db.sh` com modo dev (descartável) e `--persist` (volume); `backup.sh` (dump + tar, `600`); `AdminPathsValidator` exige storage `700` e files sem escrita para grupo/outros. Superusuário no app mantido como risco aceito. Ver [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 - [ ] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico.
 
 ## Fase 4 — Consistência de ambiente e documentação

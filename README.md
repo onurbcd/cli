@@ -147,11 +147,15 @@ Credentials and encryption keys are not stored in `application.yml`. Copy `.env.
 | Variable | Purpose |
 |----------|---------|
 | `CLI_DB_USERNAME` / `CLI_DB_PASSWORD` | PostgreSQL credentials |
-| `CLI_STORAGE_PATH` | Absolute path of the document storage directory; created if missing, must be readable and writable |
+| `CLI_STORAGE_PATH` | Absolute path of the document storage directory; created with `700` if missing, must be readable and writable and not accessible by group/others |
 | `CLI_FILES_PATH` | Absolute path of the directory listed when attaching files; must exist and be readable |
 | `CLI_CRYPTO_KEY` | AES-256-GCM key: Base64 of 32 random bytes (`openssl rand -base64 32`) used to encrypt secrets |
 
 The previous values were committed to this public repository, so they must be rotated; see [`docs/security-rotation.md`](docs/security-rotation.md). The secrets storage format and its migration are described in [`docs/secrets-storage.md`](docs/secrets-storage.md) (both in Portuguese).
+
+## Database modes, permissions and backup
+
+`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
 ## Postgres in Docker
 
