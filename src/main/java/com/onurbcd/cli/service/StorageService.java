@@ -24,7 +24,7 @@ public class StorageService {
 
     public void saveFile(Document document, MultipartFile multipartFile) {
         try (var inputStream = multipartFile.getInputStream()) {
-            var storagePath = Path.of(config.getStoragePath(), document.getPath()).toAbsolutePath().normalize();
+            var storagePath = getStoragePath(document);
             var filePath = getFilePath(storagePath, document);
             Action.checkIf(Files.notExists(filePath)).orElseThrow(ErrorCode.FILE_ALREADY_EXISTS, filePath.toString());
             Files.createDirectories(storagePath);
@@ -46,8 +46,15 @@ public class StorageService {
     }
 
     private Path getFilePath(Document document) {
-        var storagePath = Path.of(config.getStoragePath(), document.getPath()).toAbsolutePath().normalize();
-        return getFilePath(storagePath, document);
+        return getFilePath(getStoragePath(document), document);
+    }
+
+    private Path getStoragePath(Document document) {
+        var basePath = Path.of(config.getStoragePath()).toAbsolutePath().normalize();
+        var storagePath = basePath.resolve(document.getPath()).normalize();
+        Action.checkIf(storagePath.startsWith(basePath))
+                .orElseThrow(ErrorCode.PATH_OUTSIDE_STORAGE, document.getPath());
+        return storagePath;
     }
 
     private Path getFilePath(Path storagePath, Document document) {

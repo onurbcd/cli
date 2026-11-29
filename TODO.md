@@ -4,7 +4,7 @@ Este arquivo é o ponto de acompanhamento das melhorias acordadas para o reposit
 
 ## Estado geral
 
-- Fase ativa: **3 — Configuração e segurança**
+- Fase ativa: **4 — Consistência de ambiente e documentação**
 - A fase 1 está em andamento; os itens já verificados nesta migração estão marcados abaixo.
 - `todo-list` foi revisado e seus itens foram incorporados abaixo; o arquivo original foi preservado.
 
@@ -42,13 +42,13 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 ## Fase 3 — Configuração e segurança
 
 - [x] Remover credenciais e chaves criptográficas fixas de `application.yml` e `reset-db.sh`; fornecer valores por variáveis de ambiente ou configuração local ignorada pelo Git.
-- [ ] Avaliar rotação das credenciais/chaves que possam ter sido usadas fora de ambientes descartáveis.
-- [ ] Revisar o armazenamento de segredos: substituir AES/CBC com IV fixo por criptografia autenticada e documentar uma migração compatível com dados existentes.
-- [ ] Garantir que segredos e dados sensíveis não sejam incluídos em logs ou mensagens de erro.
-- [ ] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização.
-- [ ] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado.
-- [ ] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup.
-- [ ] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico.
+- [x] Avaliar rotação das credenciais/chaves que possam ter sido usadas fora de ambientes descartáveis. Avaliação em [`docs/security-rotation.md`](docs/security-rotation.md): chaves AES e senha do banco estão no histórico público e devem ser rotacionadas; como os dados são descartáveis, a rotação é trocar os valores no `.env` e rodar `./reset-db.sh`, sem migrar dados.
+- [x] Revisar o armazenamento de segredos: substituir AES/CBC com IV fixo por criptografia autenticada e documentar uma migração compatível com dados existentes. AES-256-GCM com IV aleatório e formato `v2:`; migração (corte limpo) em [`docs/secrets-storage.md`](docs/secrets-storage.md).
+- [x] Garantir que segredos e dados sensíveis não sejam incluídos em logs ou mensagens de erro. Prompt de senha mascarado e sem default; `CryptoHelper` já não ecoa valores (coberto em `CryptoHelperTest`); `SensitiveDataExposureTest` protege contra `toString` com senha/chave. Erros de banco/JDBC ficam para a Fase 5.
+- [x] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização. `CLI_STORAGE_PATH` e `CLI_FILES_PATH` no `.env`; `AdminPathsValidator` exige caminho absoluto, cria o storage se faltar e falha na subida se algum diretório estiver ausente ou sem permissão.
+- [x] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado. `getStoragePath` normaliza e exige `startsWith(base)`; caso contrário lança `ErrorCode.PATH_OUTSIDE_STORAGE` (save e delete). Verificação é léxica: não resolve symlinks dentro do storage.
+- [x] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup. Porta do Postgres só em `127.0.0.1`; `reset-db.sh` com modo dev (descartável) e `--persist` (volume); `backup.sh` (dump + tar, `600`); `AdminPathsValidator` exige storage `700` e files sem escrita para grupo/outros. Superusuário no app mantido como risco aceito. Ver [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+- [x] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico. Root `WARN` e `com.onurbcd.cli` `INFO` (antes `root: off`); console só com `ERROR` e arquivo rotativo `logs/cli.log` (`CLI_LOG_PATH` opcional); perfil `dev` com `DEBUG` e SQL sem valores vinculados. Coberto por `LoggingConfigurationTest`; ver seção Logging do `README.md`.
 
 ## Fase 4 — Consistência de ambiente e documentação
 
@@ -67,6 +67,7 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 ## Fase 6 — Funcionalidades e refatorações
 
 - [ ] Criar visualização em árvore para categorias.
+- [x] Exibir um contador de segundos durante a inicialização do CLI, até o shell ficar pronto. `StartupCounter` (thread daemon) inicia no `main` e é parado no `ApplicationStartedEvent`; coberto por `StartupCounterTest` (100% linhas, PIT 12/12) e protegido no gate do JaCoCo. Adicionado fora de ordem a pedido do usuário; a fase ativa continua sendo a 4.
 - [ ] Refatorar sequência: avaliar remoção de `update sequence` e uso apenas de operação de troca (`swap sequence`), com testes cobrindo conflitos e limites.
 - [ ] Completar o comando `version` com informações úteis da versão da aplicação.
 - [ ] Avaliar organização de código por funcionalidade/domínio conforme o projeto crescer, sem reorganização ampla sem benefício comprovado.

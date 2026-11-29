@@ -142,13 +142,24 @@ Test conventions used by the skill: method names as `given<Input>_when<Condition
 
 ## Credentials and keys (`.env`)
 
-Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start if any of them is missing. `reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
+Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start with a clear message if any of them is missing or if a configured path is relative or inaccessible. `reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
 
 | Variable | Purpose |
 |----------|---------|
 | `CLI_DB_USERNAME` / `CLI_DB_PASSWORD` | PostgreSQL credentials |
-| `CLI_CRYPTO_KEY1` | AES key (16, 24 or 32 bytes) used to encrypt secrets |
-| `CLI_CRYPTO_KEY2` | AES/CBC IV (16 bytes); to be replaced when the secrets storage is revised |
+| `CLI_STORAGE_PATH` | Absolute path of the document storage directory; created with `700` if missing, must be readable and writable and not accessible by group/others |
+| `CLI_FILES_PATH` | Absolute path of the directory listed when attaching files; must exist and be readable |
+| `CLI_CRYPTO_KEY` | AES-256-GCM key: Base64 of 32 random bytes (`openssl rand -base64 32`) used to encrypt secrets |
+
+The previous values were committed to this public repository, so they must be rotated; see [`docs/security-rotation.md`](docs/security-rotation.md). The secrets storage format and its migration are described in [`docs/secrets-storage.md`](docs/secrets-storage.md) (both in Portuguese).
+
+## Logging
+
+Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB per file, 14 days, 100 MB cap) because the interactive shell shares the console. Default levels: root `WARN`, `com.onurbcd.cli` `INFO`; the console only shows `ERROR`. Run with `SPRING_PROFILES_ACTIVE=dev` for `DEBUG` application logs and SQL statements (without bound values; never set `org.hibernate.orm.jdbc.bind` to `TRACE`, it would write secrets to the log).
+
+## Database modes, permissions and backup
+
+`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
 ## Postgres in Docker
 

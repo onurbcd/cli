@@ -62,6 +62,7 @@ class ErrorCodeTest {
                 entry("MONTH_ALREADY_EXISTS", "Month 03/2026 already exists"),
                 entry("NO_ROWS_DELETED", "No rows were deleted"),
                 entry("PARSE_LOCAL_DATE", "Invalid date format: x"),
+                entry("PATH_OUTSIDE_STORAGE", "Path 'x' resolves outside the configured storage directory"),
                 entry("REFERENCE_CHANGED", "reference year and month cannot be changed"),
                 entry("SEQUENCE_CHANGED", "The sequence cannot be changed. Current value: '1'; new value: '2'"),
                 entry("SOURCE_REQUIRED", "Create a source before proceeding"),
@@ -80,7 +81,7 @@ class ErrorCodeTest {
                     new Object[]{"A", "B"};
             case BUDGET_REQUIRED, COPY_BUDGET_FROM_IS_EMPTY, COPY_BUDGET_TO_ALREADY_EXISTS, MONTH_ALREADY_EXISTS, OPEN_BILLS_REQUIRED ->
                     new Object[]{3, 2026};
-            case CONVERTING_TO_MULTIPART_FILE, CRYPTO, DOCUMENT_GENERATE_HASH, ENTITY_DOES_NOT_EXIST, FILE_ALREADY_EXISTS, FOLDER_DOES_NOT_EXIST, INTERNAL_SERVER_ERROR, INVALID_ENUM_VALUE, PARSE_LOCAL_DATE, STORAGE_FILE_DELETE, STORAGE_FILE_SAVE ->
+            case CONVERTING_TO_MULTIPART_FILE, CRYPTO, DOCUMENT_GENERATE_HASH, ENTITY_DOES_NOT_EXIST, FILE_ALREADY_EXISTS, FOLDER_DOES_NOT_EXIST, INTERNAL_SERVER_ERROR, INVALID_ENUM_VALUE, PARSE_LOCAL_DATE, PATH_OUTSIDE_STORAGE, STORAGE_FILE_DELETE, STORAGE_FILE_SAVE ->
                     new Object[]{"x"};
             case SEQUENCE_CHANGED ->
                     new Object[]{1, 2};

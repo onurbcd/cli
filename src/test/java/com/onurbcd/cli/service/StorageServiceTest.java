@@ -5,11 +5,14 @@ import com.onurbcd.cli.enums.ErrorCode;
 import com.onurbcd.cli.exception.ApiException;
 import com.onurbcd.cli.param.MultipartFile;
 import com.onurbcd.cli.persistency.entity.Document;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -95,7 +98,7 @@ class StorageServiceTest {
                 }
 
                 @Override
-                public int read(byte[] buffer, int offset, int length) throws IOException {
+                public int read(byte @NonNull [] buffer, int offset, int length) throws IOException {
                     throw failure;
                 }
             });
@@ -118,6 +121,46 @@ class StorageServiceTest {
                         assertThat(e.getError()).isEqualTo(ErrorCode.STORAGE_FILE_SAVE);
                         assertThat(e.getCause()).isInstanceOf(IOException.class);
                     });
+        }
+    }
+
+    @Nested
+    @DisplayName("path containment")
+    class PathContainment {
+
+        @ParameterizedTest
+        @ValueSource(strings = {"../outside", "balance/../../outside", "/etc", "..", "../" + "storage-sibling"})
+        @DisplayName("saveFile should reject paths resolving outside the base directory and write nothing")
+        void saveFile_shouldRejectEscapingPath(String path) {
+            document.setPath(path);
+            var file = upload(new ByteArrayInputStream(CONTENT.getBytes(StandardCharsets.UTF_8)));
+
+            assertThatThrownBy(() -> service.saveFile(document, file))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            e -> assertThat(e.getError()).isEqualTo(ErrorCode.PATH_OUTSIDE_STORAGE));
+            assertThat(root).isEmptyDirectory();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"../outside", "balance/../../outside", "/etc"})
+        @DisplayName("deleteFile should reject paths resolving outside the base directory")
+        void deleteFile_shouldRejectEscapingPath(String path) {
+            document.setPath(path);
+
+            assertThatThrownBy(() -> service.deleteFile(document))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            e -> assertThat(e.getError()).isEqualTo(ErrorCode.PATH_OUTSIDE_STORAGE));
+        }
+
+        @Test
+        @DisplayName("should accept a path with '..' that stays inside the base directory")
+        void shouldAcceptInternalDotDot() {
+            document.setPath("balance/../balance/2024");
+            var file = upload(new ByteArrayInputStream(CONTENT.getBytes(StandardCharsets.UTF_8)));
+
+            service.saveFile(document, file);
+
+            assertThat(expectedFile()).hasContent(CONTENT);
         }
     }
 

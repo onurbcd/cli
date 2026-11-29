@@ -30,15 +30,24 @@ spring:
       enabled: true
 
 logging:
+  # The interactive shell shares the console with log output, so the console only shows errors;
+  # everything else goes to the rotating file below.
+  threshold:
+    console: ERROR
+  file:
+    name: ${CLI_LOG_PATH:logs}/cli.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 100MB
   level:
-    root: off
+    root: WARN
+    com.onurbcd.cli: INFO
 
 admin:
   crypto:
-    algorithm: AES
-    key1: ${CLI_CRYPTO_KEY1}
-    key2: ${CLI_CRYPTO_KEY2}
-    transformation: AES/CBC/PKCS5PADDING
+    key: ${CLI_CRYPTO_KEY}
   minYear: 2013
-  storagePath: /media/bruno-domingues/UUI/storage
-  filesPath: /home/bruno-domingues/Downloads
+  storagePath: ${CLI_STORAGE_PATH}
+  filesPath: ${CLI_FILES_PATH}
