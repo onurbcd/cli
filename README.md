@@ -153,6 +153,10 @@ Credentials and encryption keys are not stored in `application.yml`. Copy `.env.
 
 The previous values were committed to this public repository, so they must be rotated; see [`docs/security-rotation.md`](docs/security-rotation.md). The secrets storage format and its migration are described in [`docs/secrets-storage.md`](docs/secrets-storage.md) (both in Portuguese).
 
+## Logging
+
+Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB per file, 14 days, 100 MB cap) because the interactive shell shares the console. Default levels: root `WARN`, `com.onurbcd.cli` `INFO`; the console only shows `ERROR`. Run with `SPRING_PROFILES_ACTIVE=dev` for `DEBUG` application logs and SQL statements (without bound values; never set `org.hibernate.orm.jdbc.bind` to `TRACE`, it would write secrets to the log).
+
 ## Database modes, permissions and backup
 
 `./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).

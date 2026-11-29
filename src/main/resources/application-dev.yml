@@ -1,0 +1,9 @@
+# Activate with SPRING_PROFILES_ACTIVE=dev.
+# Never raise org.hibernate.orm.jdbc.bind to TRACE: it would write bound values (secrets) to the log.
+logging:
+  threshold:
+    console: WARN
+  level:
+    com.onurbcd.cli: DEBUG
+    org.flywaydb: INFO
+    org.hibernate.SQL: DEBUG

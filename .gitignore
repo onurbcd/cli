@@ -38,3 +38,6 @@ spring-shell.log
 
 ### Backups ###
 backups/
+
+### Logs ###
+logs/

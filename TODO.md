@@ -4,7 +4,7 @@ Este arquivo é o ponto de acompanhamento das melhorias acordadas para o reposit
 
 ## Estado geral
 
-- Fase ativa: **3 — Configuração e segurança**
+- Fase ativa: **4 — Consistência de ambiente e documentação**
 - A fase 1 está em andamento; os itens já verificados nesta migração estão marcados abaixo.
 - `todo-list` foi revisado e seus itens foram incorporados abaixo; o arquivo original foi preservado.
 
@@ -48,7 +48,7 @@ Execução por checkpoints para facilitar revisão e commits independentes:
 - [x] Externalizar caminhos locais de armazenamento e arquivos, com validação clara na inicialização. `CLI_STORAGE_PATH` e `CLI_FILES_PATH` no `.env`; `AdminPathsValidator` exige caminho absoluto, cria o storage se faltar e falha na subida se algum diretório estiver ausente ou sem permissão.
 - [x] Validar que caminhos resolvidos no `StorageService` permanecem dentro do diretório-base configurado. `getStoragePath` normaliza e exige `startsWith(base)`; caso contrário lança `ErrorCode.PATH_OUTSIDE_STORAGE` (save e delete). Verificação é léxica: não resolve symlinks dentro do storage.
 - [x] Revisar permissões do banco e dos diretórios de documentos, além da estratégia de backup. Porta do Postgres só em `127.0.0.1`; `reset-db.sh` com modo dev (descartável) e `--persist` (volume); `backup.sh` (dump + tar, `600`); `AdminPathsValidator` exige storage `700` e files sem escrita para grupo/outros. Superusuário no app mantido como risco aceito. Ver [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
-- [ ] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico.
+- [x] Configurar níveis de log por ambiente sem desativar toda a informação necessária para diagnóstico. Root `WARN` e `com.onurbcd.cli` `INFO` (antes `root: off`); console só com `ERROR` e arquivo rotativo `logs/cli.log` (`CLI_LOG_PATH` opcional); perfil `dev` com `DEBUG` e SQL sem valores vinculados. Coberto por `LoggingConfigurationTest`; ver seção Logging do `README.md`.
 
 ## Fase 4 — Consistência de ambiente e documentação
 
