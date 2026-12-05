@@ -24,13 +24,13 @@ import java.math.BigDecimal;
 public class Bill extends Prime {
 
     /**
-     * Ano de referência: sempre existe.
+     * Reference year: always present.
      * <br/><br/>
-     * Mês de referência: nos casos em que não existe, como da conta do IPTU, deve se marcar o mês em que a conta foi
-     * gerada.
+     * Reference month: when there is none, as with the IPTU (urban property tax) bill, the month in which the bill
+     * was generated must be used.
      * <br/><br/>
-     * Dia de referência: sempre marcado como o dia 1, excepto no caso da faxina ou adestrador, em que é marcado o dia
-     * em que aconteceu.
+     * Reference day: always set to day 1, except for the cleaner or dog trainer, where the day on which the
+     * service happened is used.
      */
     @NotNull
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -38,17 +38,17 @@ public class Bill extends Prime {
     private Day referenceDay;
 
     /**
-     * Data de recebimento do documento.
+     * Document receipt date.
      * <br/>
-     * É nulo, pois vão existir contas sem documento, como o contador, faxina, adestrador, vigilante (neste caso pode
-     * se depois scannear o recibo).
+     * Nullable, since some bills have no document, such as the accountant, cleaner, dog trainer, security guard (in
+     * which case the receipt can be scanned later).
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "document_date_id")
     private Day documentDate;
 
     /**
-     * Data de vencimento.
+     * Due date.
      */
     @NotNull
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
@@ -56,7 +56,7 @@ public class Bill extends Prime {
     private Day dueDate;
 
     /**
-     * Valor, sempre maior que zero
+     * Amount, always greater than zero.
      */
     @NotNull
     @Column(name = "value", nullable = false, precision = 19, scale = 4)
@@ -65,22 +65,22 @@ public class Bill extends Prime {
     private BigDecimal value;
 
     /**
-     * Data de pagamento: é nulo porque só é preenchido quando paga a conta.
+     * Payment date: nullable because it is only filled in once the bill is paid.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payment_date_id")
     private Day paymentDate;
 
     /**
-     * Documento com o valor a pagar: é nulo, pois vão existir contas sem documento, como o contador, faxina,
-     * adestrador, vigilante (neste caso pode se depois scannear o recibo).
+     * Document with the amount to pay: nullable, since some bills have no document, such as the accountant,
+     * cleaner, dog trainer, security guard (in which case the receipt can be scanned later).
      */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bill_document_id")
     private Document billDocument;
 
     /**
-     * Comprovante: é nulo porque só é preenchido quando paga a conta.
+     * Receipt: nullable because it is only filled in once the bill is paid.
      */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receipt_id")
@@ -91,7 +91,7 @@ public class Bill extends Prime {
     private String observation;
 
     /**
-     * Parcela: para o caso do convênio ou financiamento do carro.
+     * Installment: for cases such as the health plan or car financing.
      */
     @Min(1)
     @Column(name = "installment")

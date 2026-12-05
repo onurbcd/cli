@@ -1,5 +1,50 @@
 # Eru Service
 
+A personal-finance command-line application: an interactive shell (Spring Shell) backed by PostgreSQL for managing monthly budgets, balances (income and expenses), bills, documents and secrets. It is a single-user tool that runs locally; there is no server or web interface.
+
+What it manages:
+
+| Area | Commands | Purpose |
+|------|----------|---------|
+| Calendar | `day-create`, `day-get` | Create the days of a month and list the available years and months. Everything else is dated against these days. |
+| Reference data | `category-*`, `source-*`, `income-source-*`, `bill-type-*` | Categories, money sources (accounts), income sources and bill types used to classify entries. |
+| Balances | `balance-*` | Income and outcome entries per day, with filters, sums, status and ordering (`balance-swap-position`). Documents can be attached. |
+| Budgets | `budget-*` | Monthly budget items per bill type; copy a month to another and sum by month. |
+| Bills | `bill-open`, `bill-close`, `bill-save`, `bill-get` | Open a month's bills from the budget, register payment and receipt documents, and close the month. |
+| Secrets | `secret-*` | Store passwords encrypted with AES-256-GCM; `secret-copy` puts a password on the clipboard without printing it. |
+
+Most areas follow the same pattern: `<area>-save`, `-get`, `-get-all`, `-update` (active status) and `-delete`; run `help` inside the shell for the full list and `help <command>` for its options.
+
+## Usage examples
+
+Start the application (see [Running locally](#running-locally)) and type commands at the prompt. Options have a long form (`--year`) and a short form (`-y`). Commands that create or edit data without all their options (such as `*-save`) ask for the missing values interactively.
+
+```text
+help                                   # list every command
+help balance-get-all                   # options of one command
+
+day-create --calendarYear 2026 --calendarMonth 5     # create the days of May 2026
+day-get                                              # list years and months
+
+category-save                          # create a category (interactive prompts)
+category-get-all --search food         # list categories matching "food"
+
+balance-save                           # create an income or outcome (interactive prompts)
+balance-get-all --year 2026 --month 5 --balanceType OUTCOME
+balance-sum --year 2026 --month 5      # totals for the month
+
+budget-copy --fromYear 2026 --fromMonth 4 --toYear 2026 --toMonth 5
+budget-sum-month --refYear 2026 --refMonth 5
+
+bill-open --year 2026 --month 5        # open the month's bills from the budget
+bill-close --year 2026 --month 5       # close them once paid
+
+secret-save                            # store a secret (masked password prompt)
+secret-copy --id <uuid>                # copy its password to the clipboard
+```
+
+Ids are UUIDs, printed by the `*-save` and `*-get-all` commands. `*-get-all` is paginated (`--pageNumber`, `--pageSize`, `--direction`, `--properties`).
+
 ## Prerequisites
 
 - Java 25 (the repository includes `.sdkmanrc` for SDKMAN; enable `sdkman_auto_env=true` to activate it automatically when entering the project directory).
@@ -159,16 +204,54 @@ Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB 
 
 ## Database modes, permissions and backup
 
-`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+
+## Running locally
+
+### Development environment
+
+1. **Configure the variables.** Copy the template and fill it in (see [Credentials and keys](#credentials-and-keys-env) for each variable):
+
+   ```bash
+   cp .env.example .env
+   openssl rand -base64 32          # paste the output into CLI_CRYPTO_KEY
+   ```
+
+   Use absolute paths for `CLI_STORAGE_PATH` and `CLI_FILES_PATH`; `CLI_FILES_PATH` must already exist. `.env` is read from the directory where you start the application, so run from the repository root. Variables set in the OS environment are an alternative to `.env`.
+
+2. **Start PostgreSQL.** Docker is required. The script reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from `.env` and creates the container `postgres-cli` (PostgreSQL 17, database `cli`, bound to `127.0.0.1:5432`):
+
+   ```bash
+   ./reset-db.sh              # disposable: no volume, data is lost on every run
+   ./reset-db.sh --persist    # keeps data in the volume postgres-cli-data
+   ```
+
+   The application connects to `jdbc:postgresql://localhost:5432/cli` and Flyway applies the migrations on start-up, so no manual schema setup is needed.
+
+3. **Run the application.**
+
+   ```bash
+   ./mvnw spring-boot:run
+   SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # DEBUG logs and SQL statements
+   ```
+
+   The interactive shell opens once start-up finishes. If a variable is missing or a path is invalid, the application stops with a message naming the problem. Logs are written to `logs/cli.log`, not to the console.
+
+### Test environment
+
+Tests do not use `.env`, the development database or local paths. `./mvnw test` runs the unit tests and needs neither PostgreSQL nor Docker. `./mvnw verify` also runs the `*IT` integration tests, which start their own disposable PostgreSQL through Testcontainers, so only a Docker-compatible runtime is needed. Do not start `postgres-cli` for tests, and expect no test to touch its data. See [Automated Tests](#automated-tests).
 
 ## Postgres in Docker
 
+Prefer `./reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
+
 ```bash
-docker run -p5432:5432 --name postgres \
-  -e POSTGRES_PASSWORD="$CLI_DB_PASSWORD" \
+docker run --name postgres-cli -d \
+  -p 127.0.0.1:5432:5432 \
   -e POSTGRES_USER="$CLI_DB_USERNAME" \
-  -e POSTGRES_DB=eru-service \
-  -d postgres:17
+  -e POSTGRES_PASSWORD="$CLI_DB_PASSWORD" \
+  -e POSTGRES_DB=cli \
+  postgres:17
 ```
 
 ## Update Maven Wrapper Version

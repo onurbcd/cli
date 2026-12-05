@@ -1,27 +1,27 @@
-# Armazenamento de segredos
+# Secrets storage
 
-Fase 3 do `TODO.md`. Nenhum valor secreto é registrado aqui.
+Phase 3 of `TODO.md`. No secret value is recorded here.
 
-## Formato atual
+## Current format
 
-`secret.password` guarda `v2:` + Base64(IV ‖ texto cifrado ‖ tag), cifrado com **AES-256-GCM**:
+`secret.password` stores `v2:` + Base64(IV ‖ ciphertext ‖ tag), encrypted with **AES-256-GCM**:
 
-- chave: `CLI_CRYPTO_KEY`, Base64 de 32 bytes aleatórios (`openssl rand -base64 32`); a aplicação não inicia se estiver ausente ou inválida;
-- IV de 12 bytes **aleatório a cada cifragem** (o mesmo texto gera valores diferentes);
-- tag de 128 bits: valor adulterado ou chave errada falha na decifragem com `ApiException(CRYPTO)`, sem expor conteúdo;
-- limite: a coluna é `varchar(255)`, o que comporta senhas de até ~160 bytes UTF-8.
+- key: `CLI_CRYPTO_KEY`, Base64 of 32 random bytes (`openssl rand -base64 32`); the application does not start if it is missing or invalid;
+- 12-byte IV, **random on every encryption** (the same text yields different values);
+- 128-bit tag: a tampered value or wrong key fails decryption with `ApiException(CRYPTO)`, without exposing content;
+- limit: the column is `varchar(255)`, which fits passwords of up to ~160 UTF-8 bytes.
 
-## Por que mudou
+## Why it changed
 
-O formato anterior era AES/CBC/PKCS5 com IV fixo (`CLI_CRYPTO_KEY2`): determinístico (revela senhas iguais), sem verificação de integridade e com a chave publicada no histórico (ver [`security-rotation.md`](security-rotation.md)).
+The previous format was AES/CBC/PKCS5 with a fixed IV (`CLI_CRYPTO_KEY2`): deterministic (reveals equal passwords), no integrity check, and with the key published in the history (see [`security-rotation.md`](security-rotation.md)).
 
-## Migração
+## Migration
 
-Decisão: **corte limpo**. Os dados eram descartáveis e a base já foi recriada, então não há leitura do formato antigo; valores sem o prefixo `v2:` são rejeitados com `Crypto error: unsupported secret format`.
+Decision: **clean cut**. The data was disposable and the database has already been recreated, so the old format is not read; values without the `v2:` prefix are rejected with `Crypto error: unsupported secret format`.
 
-Passos para quem tiver uma base antiga:
+Steps for anyone with an old database:
 
-1. Gere a nova chave e defina `CLI_CRYPTO_KEY` no `.env`; remova `CLI_CRYPTO_KEY1` e `CLI_CRYPTO_KEY2`.
-2. Rode `./reset-db.sh` (apaga todos os dados) e cadastre os segredos novamente.
+1. Generate the new key and set `CLI_CRYPTO_KEY` in `.env`; remove `CLI_CRYPTO_KEY1` and `CLI_CRYPTO_KEY2`.
+2. Run `./reset-db.sh` (erases all data) and register the secrets again.
 
-Se algum dia for preciso preservar dados antigos: decifrar cada linha com a chave/IV antigos (AES/CBC/PKCS5) e regravar com a versão nova numa única transação, a partir de um utilitário temporário, e depois removê-lo. O prefixo `v2:` permite distinguir linhas já migradas e retomar o processo com segurança. Faça backup antes.
+If old data ever needs to be preserved: decrypt each row with the old key/IV (AES/CBC/PKCS5) and rewrite it with the new version in a single transaction, from a temporary utility, and then remove it. The `v2:` prefix makes it possible to tell already migrated rows apart and to resume the process safely. Take a backup first.

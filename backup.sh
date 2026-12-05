@@ -1,8 +1,9 @@
 #!/bin/bash
 
-# Backup do banco (pg_dump) e dos documentos (tar). Uso: ./backup.sh [diretorio-destino]
-# Destino padrao: ./backups (ignorado pelo Git). Os arquivos sao criados com permissao 600.
-# O backup NAO inclui CLI_CRYPTO_KEY: guarde o .env em outro lugar seguro, senao os segredos nao podem ser decifrados.
+# Backup of the database (pg_dump) and the documents (tar). Usage: ./backup.sh [destination-directory]
+# Default destination: ./backups (ignored by Git). Files are created with permission 600.
+# The backup does NOT include CLI_CRYPTO_KEY: keep the .env somewhere else safe,
+# otherwise the secrets cannot be decrypted.
 
 set -euo pipefail
 

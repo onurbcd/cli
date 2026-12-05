@@ -6,276 +6,276 @@ import lombok.RequiredArgsConstructor;
 public enum PaymentType implements Codeable {
 
     /*
-     * Métodos Tradicionais
+     * Traditional Methods
      */
 
     /**
-     * Pagamento realizado com cartão de crédito.
+     * Payment made with a credit card.
      *
-     * <p>Método de pagamento que permite parcelar compras e pagar em datas futuras.
-     * O valor é debitado na fatura do cartão e pago posteriormente pelo titular.
-     * Utilizado para compras em lojas físicas, online e aplicativos.</p>
+     * <p>Payment method that allows purchases to be split into installments and paid on future dates.
+     * The amount is charged to the card statement and paid later by the cardholder.
+     * Used for purchases in physical stores, online and in apps.</p>
      */
     CREDIT_CARD("Cartão de crédito"),
 
     /**
-     * Pagamento realizado com cartão de débito.
+     * Payment made with a debit card.
      *
-     * <p>Método de pagamento que debita o valor diretamente da conta corrente do titular
-     * no momento da transação. Não permite parcelamento e o saldo é verificado
-     * instantaneamente. Ideal para controle financeiro e compras do dia a dia.</p>
+     * <p>Payment method that debits the amount directly from the cardholder's checking account
+     * at the time of the transaction. Does not allow installments and the balance is checked
+     * instantly. Ideal for financial control and everyday purchases.</p>
      */
     DEBIT_CARD("Cartão de débito"),
 
     /**
-     * Pagamento realizado em dinheiro (espécie).
+     * Payment made in cash.
      *
-     * <p>Método de pagamento tradicional utilizando cédulas e moedas.
-     * Oferece anonimato e não depende de sistemas eletrônicos.
-     * Comum em pequenos estabelecimentos e transações informais.</p>
+     * <p>Traditional payment method using banknotes and coins.
+     * Offers anonymity and does not depend on electronic systems.
+     * Common in small businesses and informal transactions.</p>
      */
     CASH("Dinheiro (espécie)"),
 
     /**
-     * Pagamento realizado através de cheque.
+     * Payment made by check.
      *
-     * <p>Ordem de pagamento escrita que autoriza o banco a debitar o valor da conta
-     * do emitente e creditar na conta do beneficiário. Requer fundos disponíveis
-     * e pode levar alguns dias para compensar. Em desuso no Brasil.</p>
+     * <p>Written payment order that authorizes the bank to debit the amount from the account
+     * of the issuer and credit it to the beneficiary's account. Requires available funds
+     * and may take a few days to clear. Falling out of use in Brazil.</p>
      */
     CHECK("Cheque"),
 
     /*
-     * Métodos Digitais
+     * Digital Methods
      */
 
     /**
-     * Pagamento instantâneo via PIX.
+     * Instant payment via PIX.
      *
-     * <p>Sistema de pagamento instantâneo desenvolvido pelo Banco Central que permite
-     * transferências de dinheiro em tempo real, 24/7, inclusive fins de semana e feriados.
-     * Utiliza chaves cadastradas (CPF, CNPJ, e-mail, telefone ou chave aleatória).
-     * Ideal para pagamentos rápidos e sem custo adicional para pessoa física.</p>
+     * <p>Instant payment system developed by the Brazilian Central Bank that allows
+     * real-time money transfers, 24/7, including weekends and holidays.
+     * Uses registered keys (CPF, CNPJ, e-mail, phone number or random key).
+     * Ideal for fast payments at no additional cost for individuals.</p>
      */
     PIX("Pix"),
 
     /**
-     * Débito automático em conta bancária.
+     * Automatic debit from a bank account.
      *
-     * <p>Autorização prévia para débito automático de contas recorrentes (água, luz,
-     * telefone, etc.) diretamente da conta corrente. O valor é debitado na data
-     * de vencimento sem necessidade de intervenção manual. Facilita organização
-     * e evita esquecimentos de pagamentos.</p>
+     * <p>Prior authorization for automatic debit of recurring bills (water, electricity,
+     * phone, etc.) directly from the checking account. The amount is debited on the
+     * due date with no manual intervention. Helps with organization
+     * and avoids forgotten payments.</p>
      */
     AUTOMATIC_DEBIT("Débito automático"),
 
     /**
-     * Pagamento através de código de barras.
+     * Payment through a barcode.
      *
-     * <p>Método utilizado principalmente para pagamento de boletos bancários.
-     * O código de barras contém todas as informações necessárias para identificar
-     * e liquidar a obrigação. Pode ser pago em aplicativos de banco, lotéricas
-     * ou caixas eletrônicos. Comum para contas de serviços e carnês.</p>
+     * <p>Method used mainly to pay boletos (Brazilian bank payment slips).
+     * The barcode contains all the information needed to identify
+     * and settle the obligation. Can be paid in banking apps, lottery outlets
+     * or ATMs. Common for utility bills and carnês (installment booklets).</p>
      */
     BAR_CODE("Boleto bancário"),
 
     /**
-     * Pagamento através de link de pagamento.
+     * Payment through a payment link.
      *
-     * <p>URL gerada pelo recebedor que direciona para uma página de pagamento segura.
-     * O pagador insere dados do cartão ou outros métodos para concluir a transação.
-     * Amplamente utilizado em e-commerce, cobranças online e faturamento eletrônico.
-     * Facilita pagamentos à distância sem necessidade de presença física.</p>
+     * <p>URL generated by the payee that leads to a secure payment page.
+     * The payer enters card details or other methods to complete the transaction.
+     * Widely used in e-commerce, online billing and electronic invoicing.
+     * Makes remote payments easy with no need for physical presence.</p>
      */
     PAYMENT_LINK("Link de pagamento"),
 
     /**
-     * Pagamento através de código QR.
+     * Payment through a QR code.
      *
-     * <p>Leitura de código bidimensional que contém informações de pagamento.
-     * Pode ser estático (valor fixo) ou dinâmico (valor variável).
-     * Utilizado em pagamentos em lojas, restaurantes e aplicativos de transporte.
-     * Oferece praticidade e segurança ao evitar digitação de dados.</p>
+     * <p>Scanning of a two-dimensional code that contains payment information.
+     * Can be static (fixed amount) or dynamic (variable amount).
+     * Used for payments in stores, restaurants and ride-hailing apps.
+     * Offers convenience and security by avoiding manual data entry.</p>
      */
     QR_CODE("QR Code"),
 
     /**
-     * Pagamento através de carteira digital.
+     * Payment through a digital wallet.
      *
-     * <p>Aplicativos que armazenam cartões e permitem pagamentos por aproximação
-     * (NFC) ou QR code. Inclui Apple Pay, Google Pay, Samsung Pay e outros.
-     * Oferece camada adicional de segurança através de biometria ou tokenização.
-     * Crescente adoção em pagamentos de contato e transações digitais.</p>
+     * <p>Apps that store cards and allow contactless payments
+     * (NFC) or QR code. Includes Apple Pay, Google Pay, Samsung Pay and others.
+     * Offers an additional layer of security through biometrics or tokenization.
+     * Increasing adoption in contactless payments and digital transactions.</p>
      */
     DIGITAL_WALLET("Carteira digital"),
 
     /*
-     * Métodos Corporativos
+     * Corporate Methods
      */
 
     /**
-     * Boleto bancário corporativo.
+     * Corporate boleto (Brazilian bank payment slip).
      *
-     * <p>Boletos emitidos por empresas para pagamento de grandes volumes,
-     * geralmente com valores superiores aos boletos convencionais.
-     * Utilizados em transações B2B, pagamentos de fornecedores e serviços corporativos.
-     * Podem ter regras de negociação e prazos diferenciados.</p>
+     * <p>Boletos issued by companies for large-volume payments,
+     * usually with higher amounts than conventional boletos.
+     * Used in B2B transactions, supplier payments and corporate services.
+     * May have special negotiation rules and payment terms.</p>
      */
     CORPORATE_INVOICE("Boleto corporativo"),
 
     /**
-     * Pagamento por fatura de cartão de crédito.
+     * Payment of a credit card statement.
      *
-     * <p>Transferência bancária realizada para quitar a fatura do cartão de crédito.
-     * O dinheiro sai diretamente da conta corrente do titular e é aplicado
-     * no pagamento da fatura vencida ou a vencer. Essencial para manter
-     * o cartão em dia e evitar juros e multas por atraso.</p>
+     * <p>Bank transfer made to settle the credit card statement.
+     * The money leaves the cardholder's checking account directly and is applied
+     * to the overdue or upcoming statement. Essential to keep
+     * the card in good standing and avoid late interest and fines.</p>
      */
     INVOICE_PAYMENT("Pagamento por fatura"),
 
     /**
-     * Crédito em conta bancária.
+     * Credit to a bank account.
      *
-     * <p>Valor creditado diretamente na conta corrente ou poupança do beneficiário.
-     * Pode ser originário de transferências, estornos, salários ou outras
-     * operações financeiras. O valor fica imediatamente disponível
-     * para utilização pelo titular da conta.</p>
+     * <p>Amount credited directly to the beneficiary's checking or savings account.
+     * May originate from transfers, chargebacks, salaries or other
+     * financial operations. The amount becomes immediately available
+     * for use by the account holder.</p>
      */
     ACCOUNT_CREDIT("Crédito em conta"),
 
     /**
-     * Vale-presente e vale-alimentação.
+     * Gift card and food voucher.
      *
-     * <p>Cartões pré-pagos ou vouchers utilizados para pagamento em estabelecimentos
-     * conveniados. Vale-alimentação para refeições, vale-refeição para alimentação
-     * em geral, e vale-presente para compras diversas. Oferecidos como benefício
-     * empresarial ou vendidos como presente. Possuem regras de uso específicas.</p>
+     * <p>Prepaid cards or vouchers used for payment at partner
+     * establishments. Meal vouchers for restaurant meals, food vouchers for groceries
+     * in general, and gift cards for miscellaneous purchases. Offered as an employee
+     * benefit or sold as gifts. Subject to specific usage rules.</p>
      */
     GIFT_CARD("Vale-presente/vale-alimentação"),
 
     /*
-     * Outros Métodos
+     * Other Methods
      */
 
     /**
-     * Depósito bancário direto.
+     * Direct bank deposit.
      *
-     * <p>Transferência de dinheiro realizada diretamente no caixa do banco
-     * ou através de terminais de autoatendimento. Requer dados completos
-     * do beneficiário (banco, agência, conta, nome, CPF/CNPJ). Pode ter
-     * custo e tempo de processamento variáveis conforme o banco e valor.</p>
+     * <p>Money transfer made directly at the bank teller
+     * or through self-service terminals. Requires complete details
+     * of the beneficiary (bank, branch, account, name, CPF/CNPJ). May have
+     * cost and processing time that vary by bank and amount.</p>
      */
     BANK_DEPOSIT("Depósito bancário"),
 
     /**
-     * Ordem de pagamento bancária.
+     * Bank payment order.
      *
-     * <p>Comando dado ao banco para realizar transferência de valores entre contas.
-     * Pode ser emitida em agências, internet banking ou aplicativos.
-     * Utilizada para pagamentos de médio e grande porte, com registro
-     * e comprovação da operação. Mais formal que transferências simples.</p>
+     * <p>Instruction given to the bank to transfer funds between accounts.
+     * Can be issued at branches, internet banking or apps.
+     * Used for medium and large payments, with a record
+     * and proof of the operation. More formal than simple transfers.</p>
      */
     PAYMENT_ORDER("Ordem de pagamento"),
 
     /**
-     * Transferência Eletrônica Disponível (TED).
+     * Electronic Available Transfer (TED).
      *
-     * <p>Sistema de transferência entre contas de diferentes bancos para valores
-     * acima de R$ 5.000. O processamento ocorre em tempo real durante o horário
-     * bancário, com crédito imediato na conta do destinatário. Possui taxa
-     * maior que DOC e é ideal para transferências de alto valor.</p>
+     * <p>Transfer system between accounts at different banks for amounts
+     * above R$ 5,000. Processing happens in real time during banking
+     * hours, with immediate credit to the recipient's account. Has a
+     * higher fee than DOC and is ideal for high-value transfers.</p>
      */
     TED("TED"),
 
     /**
-     * Documento de Ordem de Crédito (DOC).
+     * Credit Order Document (DOC).
      *
-     * <p>Sistema de transferência entre contas de diferentes bancos para valores
-     * geralmente até R$ 5.000. O processamento não é imediato, podendo levar
-     * até o próximo dia útil para creditar na conta do destinatário. Possui
-     * taxa menor que TED e é ideal para transferências de menor valor.</p>
+     * <p>Transfer system between accounts at different banks for amounts
+     * usually up to R$ 5,000. Processing is not immediate and may take
+     * until the next business day to credit the recipient's account. Has a
+     * lower fee than TED and is ideal for lower-value transfers.</p>
      */
     DOC("DOC"),
 
     /**
-     * Pagamento com criptomoedas.
+     * Payment with cryptocurrencies.
      *
-     * <p>Transações realizadas utilizando moedas digitais como Bitcoin, Ethereum,
-     * ou outras criptomoedas. Baseadas em tecnologia blockchain, oferecem
-     * descentralização e anonimato relativo. Voláteis e com aceitação limitada,
-     * mas crescente. Requer carteira digital e conhecimento técnico.</p>
+     * <p>Transactions made using digital currencies such as Bitcoin, Ethereum,
+     * or other cryptocurrencies. Based on blockchain technology, they offer
+     * decentralization and relative anonymity. Volatile and with limited acceptance,
+     * but growing. Requires a digital wallet and technical knowledge.</p>
      */
     CRYPTO_CURRENCY("Criptomoeda"),
 
     /**
-     * Pagamento parcelado através de carnê.
+     * Installment payment through a carnê (installment booklet).
      *
-     * <p>Sistema de pagamento dividido em múltiplas parcelas com vencimentos
-     * mensais. Cada parcela possui seu próprio boleto ou método de pagamento.
-     * Comum em compras de maior valor (eletrodomésticos, imóveis, cursos).
-     * Facilita aquisição de bens e serviços diluindo o custo no tempo.</p>
+     * <p>Payment system split into multiple installments with monthly
+     * due dates. Each installment has its own boleto or payment method.
+     * Common for higher-value purchases (appliances, real estate, courses).
+     * Makes it easier to acquire goods and services by spreading the cost over time.</p>
      */
     INSTALLMENT_PLAN("Carnê/Parcelamento"),
 
     /**
-     * Pagamento por aproximação (NFC).
+     * Contactless payment (NFC).
      *
-     * <p>Tecnologia Near Field Communication que permite pagamentos sem contato
-     * aproximando o cartão ou celular à máquina. Não necessita digitação de senha
-     * para valores menores (geralmente até R$ 50). Oferece rapidez e conveniência
-     * em transações do dia a dia. Disponível em cartões com chip NFC e celulares.</p>
+     * <p>Near Field Communication technology that allows contactless payments
+     * by tapping the card or phone on the terminal. Does not require entering a PIN
+     * for smaller amounts (usually up to R$ 50). Offers speed and convenience
+     * in everyday transactions. Available on cards with an NFC chip and on phones.</p>
      */
     PAYMENT_BY_APPROACH("Pagamento por aproximação (NFC)"),
 
     /**
-     * Pagamento recorrente automático.
+     * Automatic recurring payment.
      *
-     * <p>Cobranças automáticas realizadas em intervalos regulares (mensal, anual,
-     * etc.) para serviços de assinatura. Utiliza dados de cartão ou autorização
-     * de débito previamente cadastrados. Comum em streaming, softwares, academias
-     * e outros serviços contínuos. Facilita gestão financeira e reduz inadimplência.</p>
+     * <p>Automatic charges made at regular intervals (monthly, yearly,
+     * etc.) for subscription services. Uses card details or debit authorization
+     * registered beforehand. Common in streaming, software, gyms
+     * and other ongoing services. Simplifies financial management and reduces defaults.</p>
      */
     RECURRING_PAYMENT("Pagamento recorrente"),
 
     /**
-     * Crediário (financiamento da loja).
+     * Crediário (store financing).
      *
-     * <p>Financiamento oferecido diretamente pelo estabelecimento comercial,
-     * sem necessidade de cartão de crédito. O cliente parcela a compra
-     * diretamente com a loja, geralmente com juros menores que cartões.
-     * Comum em móveis, eletrodomésticos e veículos. Oferece flexibilidade
-     * e acesso a crédito para quem não possui cartão.</p>
+     * <p>Financing offered directly by the retailer,
+     * with no need for a credit card. The customer pays for the purchase in installments
+     * directly to the store, usually at lower interest than cards.
+     * Common for furniture, appliances and vehicles. Offers flexibility
+     * and access to credit for those without a card.</p>
      */
     STORE_FINANCING("Crediário"),
 
     /**
-     * Pagamento através do WhatsApp Pay.
+     * Payment through WhatsApp Pay.
      *
-     * <p>Sistema de pagamentos integrado ao WhatsApp que permite transferências
-     * e pagamentos diretamente na conversa. Utiliza cartões de débito/crédito
-     * cadastrados pelo Facebook Pay. Oferece conveniência para transações
-     * entre contatos e pequenos comerciantes. Ainda em expansão no Brasil.</p>
+     * <p>Payment system integrated into WhatsApp that allows transfers
+     * and payments directly in the conversation. Uses debit/credit cards
+     * registered through Facebook Pay. Offers convenience for transactions
+     * between contacts and small merchants. Still expanding in Brazil.</p>
      */
     WHATSAPP_PAY("WhatsApp Pay"),
 
     /**
-     * Checkout transparente.
+     * Transparent checkout.
      *
-     * <p>Sistema de pagamento que permite a finalização da compra sem que
-     * o usuário saia da página atual do e-commerce. O formulário de pagamento
-     * é integrado diretamente na loja virtual, oferecendo experiência
-     * contínua e reduzindo abandono de carrinho. Mantém segurança através
-     * de certificação PCI e processamento externo dos dados.</p>
+     * <p>Payment system that allows completing the purchase without the
+     * user leaving the current e-commerce page. The payment form
+     * is integrated directly into the online store, offering a
+     * seamless experience and reducing cart abandonment. Maintains security through
+     * PCI certification and external processing of the data.</p>
      */
     TRANSPARENT_CHECKOUT("Checkout transparente"),
 
     /**
-     * Compre Agora, Pague Depois (BNPL).
+     * Buy Now, Pay Later (BNPL).
      *
-     * <p>Modelo de pagamento que permite parcelar compras sem cartão de crédito,
-     * com carência para primeira parcela. O consumidor recebe o produto
-     * imediatamente e paga em parcelas futuras. Crescente no e-commerce,
-     * especialmente entre jovens. Oferece flexibilidade e acesso ao crédito.</p>
+     * <p>Payment model that allows purchases in installments without a credit card,
+     * with a grace period for the first installment. The consumer receives the product
+     * immediately and pays in future installments. Growing in e-commerce,
+     * especially among young people. Offers flexibility and access to credit.</p>
      */
     BUY_NOW_PAY_LATER("Compre Agora, Pague Depois (BNPL)");
 
