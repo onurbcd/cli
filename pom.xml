@@ -17,7 +17,7 @@
     <artifactId>cli</artifactId>
     <version>2.0.0-rc4</version>
     <name>cli</name>
-    <description>CLI application for managing daily routines</description>
+    <description>Personal-finance CLI: budgets, balances, bills, documents and secrets</description>
 
     <properties>
         <java.version>25</java.version>

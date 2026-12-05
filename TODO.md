@@ -4,7 +4,7 @@ This file tracks the agreed improvements for the repository. The phases are numb
 
 ## Overall status
 
-- Active phase: **4 — Environment consistency and documentation**
+- Active phase: **5 — Persistence, transactions and errors**
 - Phase 1 was in progress; the items already verified in this migration are ticked below.
 - `todo-list` was reviewed and its items were incorporated below; the original file was preserved.
 
@@ -56,7 +56,7 @@ Execution by checkpoints to make review and independent commits easier:
 - [x] Align database, user, container and credential names across `application.yml`, `README.md` and `reset-db.sh`. Canonical names: container `postgres-cli`, database `cli`, user/password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`; the README Docker example (previously `postgres` / `eru-service`) now matches.
 - [x] Document how to start a local PostgreSQL, configure variables and run the application in development and test environments. New "Running locally" section in `README.md` (development steps and test environment).
 - [x] Review `reset-db.sh` to make the impact on data explicit and verify volume/persistence behavior. Impact summary and `[y/N]` confirmation (`--yes` to skip; refuses without a terminal), `docker rm -v` to avoid orphan anonymous volumes, `pg_isready` instead of `sleep 3`; verified against a throwaway container (see [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md)).
-- [ ] Update the project description and examples to reflect the real use of the CLI.
+- [x] Update the project description and examples to reflect the real use of the CLI. README now opens with what the CLI manages (calendar, reference data, balances, budgets, bills, secrets) and a "Usage examples" section; `pom.xml` description updated.
 
 ## Phase 5 — Persistence, transactions and errors
 

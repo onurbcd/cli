@@ -1,5 +1,50 @@
 # Eru Service
 
+A personal-finance command-line application: an interactive shell (Spring Shell) backed by PostgreSQL for managing monthly budgets, balances (income and expenses), bills, documents and secrets. It is a single-user tool that runs locally; there is no server or web interface.
+
+What it manages:
+
+| Area | Commands | Purpose |
+|------|----------|---------|
+| Calendar | `day-create`, `day-get` | Create the days of a month and list the available years and months. Everything else is dated against these days. |
+| Reference data | `category-*`, `source-*`, `income-source-*`, `bill-type-*` | Categories, money sources (accounts), income sources and bill types used to classify entries. |
+| Balances | `balance-*` | Income and outcome entries per day, with filters, sums, status and ordering (`balance-swap-position`). Documents can be attached. |
+| Budgets | `budget-*` | Monthly budget items per bill type; copy a month to another and sum by month. |
+| Bills | `bill-open`, `bill-close`, `bill-save`, `bill-get` | Open a month's bills from the budget, register payment and receipt documents, and close the month. |
+| Secrets | `secret-*` | Store passwords encrypted with AES-256-GCM; `secret-copy` puts a password on the clipboard without printing it. |
+
+Most areas follow the same pattern: `<area>-save`, `-get`, `-get-all`, `-update` (active status) and `-delete`; run `help` inside the shell for the full list and `help <command>` for its options.
+
+## Usage examples
+
+Start the application (see [Running locally](#running-locally)) and type commands at the prompt. Options have a long form (`--year`) and a short form (`-y`). Commands that create or edit data without all their options (such as `*-save`) ask for the missing values interactively.
+
+```text
+help                                   # list every command
+help balance-get-all                   # options of one command
+
+day-create --calendarYear 2026 --calendarMonth 5     # create the days of May 2026
+day-get                                              # list years and months
+
+category-save                          # create a category (interactive prompts)
+category-get-all --search food         # list categories matching "food"
+
+balance-save                           # create an income or outcome (interactive prompts)
+balance-get-all --year 2026 --month 5 --balanceType OUTCOME
+balance-sum --year 2026 --month 5      # totals for the month
+
+budget-copy --fromYear 2026 --fromMonth 4 --toYear 2026 --toMonth 5
+budget-sum-month --refYear 2026 --refMonth 5
+
+bill-open --year 2026 --month 5        # open the month's bills from the budget
+bill-close --year 2026 --month 5       # close them once paid
+
+secret-save                            # store a secret (masked password prompt)
+secret-copy --id <uuid>                # copy its password to the clipboard
+```
+
+Ids are UUIDs, printed by the `*-save` and `*-get-all` commands. `*-get-all` is paginated (`--pageNumber`, `--pageSize`, `--direction`, `--properties`).
+
 ## Prerequisites
 
 - Java 25 (the repository includes `.sdkmanrc` for SDKMAN; enable `sdkman_auto_env=true` to activate it automatically when entering the project directory).
