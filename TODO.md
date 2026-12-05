@@ -55,7 +55,7 @@ Execution by checkpoints to make review and independent commits easier:
 - [x] Translate all existing documentation to English: javadoc, comments, .md files, etc. Enum display labels (e.g. `"Saída"`) are domain data shown by the CLI and were intentionally kept in Portuguese.
 - [x] Align database, user, container and credential names across `application.yml`, `README.md` and `reset-db.sh`. Canonical names: container `postgres-cli`, database `cli`, user/password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`; the README Docker example (previously `postgres` / `eru-service`) now matches.
 - [x] Document how to start a local PostgreSQL, configure variables and run the application in development and test environments. New "Running locally" section in `README.md` (development steps and test environment).
-- [ ] Review `reset-db.sh` to make the impact on data explicit and verify volume/persistence behavior.
+- [x] Review `reset-db.sh` to make the impact on data explicit and verify volume/persistence behavior. Impact summary and `[y/N]` confirmation (`--yes` to skip; refuses without a terminal), `docker rm -v` to avoid orphan anonymous volumes, `pg_isready` instead of `sleep 3`; verified against a throwaway container (see [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md)).
 - [ ] Update the project description and examples to reflect the real use of the CLI.
 
 ## Phase 5 — Persistence, transactions and errors

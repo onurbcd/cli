@@ -159,7 +159,7 @@ Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB 
 
 ## Database modes, permissions and backup
 
-`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
 ## Running locally
 

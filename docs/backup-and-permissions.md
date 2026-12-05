@@ -6,9 +6,11 @@ Assessment made in Phase 3 of `TODO.md`. No secret value is recorded here.
 
 | Mode | Command | Data |
 |------|---------|------|
-| Dev (default) | `./reset-db.sh` | No volume. Every run erases all data. |
+| Dev (default) | `./reset-db.sh` | No named volume. Every run removes the container and its anonymous volume (`docker rm -v`), erasing all data. A named volume is not touched. |
 | Persistent (prod) | `./reset-db.sh --persist` | Volume `postgres-cli-data`. The container is recreated and the data stays. |
-| Persistent, from scratch | `./reset-db.sh --persist --wipe` | Deletes the volume and recreates it. Total data loss. |
+| Persistent, from scratch | `./reset-db.sh --persist --wipe` | Deletes the volume and recreates it empty. Total data loss. |
+
+Before destroying data (dev mode with an existing container, or `--wipe`) the script prints the impact and asks `[y/N]`. Without a terminal it refuses unless `--yes` is given. `CLI_DB_CONTAINER`, `CLI_DB_VOLUME` and `CLI_DB_PORT` override the names and port, so the script can be exercised against a throwaway container.
 
 In persistent mode, the user and password only take effect when the volume is created. To change the password later (see [`security-rotation.md`](security-rotation.md)), use `ALTER USER` inside the container or recreate with `--wipe`.
 
@@ -42,6 +44,8 @@ Recommended strategy for persistent mode:
 
 In dev mode the data is disposable and the backup is optional.
 
-## Not verified
+## Verification
 
-`backup.sh` and the new `reset-db.sh` flags passed `bash -n`, but were not run against a real container in this session.
+`reset-db.sh` was run against a throwaway container, volume and port (never the real ones): data survives `--persist` recreation; `--wipe` without `--yes` and without a terminal is refused; dev mode drops the data, keeps named volumes and leaves no anonymous volume behind; `--wipe --yes` recreates the volume empty. Readiness is checked with `pg_isready` (30 s timeout) instead of a fixed sleep. The interactive `[y/N]` prompt itself was not exercised (only the non-terminal refusal). `backup.sh` was only checked with `bash -n`.
+
+Volumes orphaned by older runs (made before `docker rm -v`) may remain: list them with `docker volume ls -f dangling=true` and remove with `docker volume prune` after checking they are disposable.

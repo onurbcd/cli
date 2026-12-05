@@ -1,15 +1,20 @@
 #!/bin/bash
 
 # Script to reset the PostgreSQL container
-# Usage: ./reset-db.sh [--persist [--wipe]]
-#   (sem flags)       dev: no volume; ALL data is lost on every run.
+# Usage: ./reset-db.sh [--persist [--wipe]] [--yes]
+#   (no flags)        dev: no volume; ALL data is lost on every run (the container and its
+#                     anonymous data volume are removed).
 #   --persist         prod: data in a named volume; the container is recreated and the data survives.
 #                     Note: the database user/password only apply when the volume is first created.
-#   --persist --wipe  also deletes the volume (total data loss).
+#   --persist --wipe  also deletes the named volume (total data loss).
+#   --yes             skip the confirmation prompt shown before data is destroyed.
+#
+# Overridable for tests (never point these at the real container/volume):
+#   CLI_DB_CONTAINER, CLI_DB_VOLUME, CLI_DB_PORT
 
 set -e
 
-CONTAINER_NAME="postgres-cli"
+CONTAINER_NAME="${CLI_DB_CONTAINER:-postgres-cli}"
 NETWORK_NAME="cli-network"
 ENV_FILE="$(dirname "$0")/.env"
 
@@ -28,20 +33,22 @@ if [ -z "${POSTGRES_USER}" ] || [ -z "${POSTGRES_PASSWORD}" ]; then
 fi
 PERSIST=false
 WIPE=false
+ASSUME_YES=false
 for arg in "$@"; do
     case "${arg}" in
         --persist) PERSIST=true ;;
         --wipe) WIPE=true ;;
-        *) echo "❌ Unknown option: ${arg} (use --persist and/or --wipe)."; exit 1 ;;
+        --yes) ASSUME_YES=true ;;
+        *) echo "❌ Unknown option: ${arg} (use --persist, --wipe and/or --yes)."; exit 1 ;;
     esac
 done
 if [ "${WIPE}" = true ] && [ "${PERSIST}" = false ]; then
     echo "❌ --wipe only makes sense with --persist."
     exit 1
 fi
-VOLUME_NAME="postgres-cli-data"
+VOLUME_NAME="${CLI_DB_VOLUME:-postgres-cli-data}"
 POSTGRES_DB="cli"
-POSTGRES_PORT="5432"
+POSTGRES_PORT="${CLI_DB_PORT:-5432}"
 POSTGRES_VERSION="17"
 
 echo "=========================================="
@@ -49,8 +56,48 @@ echo "🔄 Reset PostgreSQL Container"
 echo "=========================================="
 echo ""
 
-# Check whether the container exists and is running
+CONTAINER_EXISTS=false
 if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
+    CONTAINER_EXISTS=true
+fi
+
+echo "⚠️  Impact on data:"
+if [ "${PERSIST}" = false ]; then
+    echo "   - Dev mode: the container '${CONTAINER_NAME}' and its anonymous data volume are removed."
+    echo "     ALL data in the database is lost."
+    echo "   - A named volume such as '${VOLUME_NAME}' is NOT touched."
+elif [ "${WIPE}" = true ]; then
+    echo "   - Persistent mode with --wipe: the container AND the volume '${VOLUME_NAME}' are removed."
+    echo "     ALL data in the database is lost."
+else
+    echo "   - Persistent mode: the container is recreated; data in '${VOLUME_NAME}' is kept."
+    echo "     The user/password only apply when the volume is first created."
+fi
+echo ""
+
+# Ask for confirmation only when data will actually be destroyed
+DESTRUCTIVE=false
+if [ "${PERSIST}" = false ] && [ "${CONTAINER_EXISTS}" = true ]; then
+    DESTRUCTIVE=true
+fi
+if [ "${WIPE}" = true ]; then
+    DESTRUCTIVE=true
+fi
+if [ "${DESTRUCTIVE}" = true ] && [ "${ASSUME_YES}" = false ]; then
+    if [ ! -t 0 ]; then
+        echo "❌ Data would be destroyed and there is no terminal to confirm. Re-run with --yes."
+        exit 1
+    fi
+    read -r -p "Continue and destroy this data? [y/N] " answer
+    case "${answer}" in
+        y|Y|yes|YES) ;;
+        *) echo "Aborted."; exit 1 ;;
+    esac
+    echo ""
+fi
+
+# Remove the existing container, if any
+if [ "${CONTAINER_EXISTS}" = true ]; then
     echo "📦 Container '${CONTAINER_NAME}' found."
 
     # Stop the container if it is running
@@ -60,8 +107,9 @@ if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
     fi
 
     # Remove the container
+    # -v also removes the anonymous volume created by the image (no orphans); named volumes are kept
     echo "🗑️  Removing container..."
-    docker rm "${CONTAINER_NAME}"
+    docker rm -v "${CONTAINER_NAME}"
     echo "✅ Container removed successfully!"
 else
     echo "ℹ️  Container '${CONTAINER_NAME}' does not exist."
@@ -102,18 +150,24 @@ docker run --name "${CONTAINER_NAME}" -d \
     "postgres:${POSTGRES_VERSION}"
 
 echo ""
-echo "⏳ Waiting for PostgreSQL to start..."
-sleep 3
+echo "⏳ Waiting for PostgreSQL to accept connections..."
+READY=false
+for _ in $(seq 1 30); do
+    if docker exec "${CONTAINER_NAME}" pg_isready -q -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" 2>/dev/null; then
+        READY=true
+        break
+    fi
+    sleep 1
+done
 
-# Check whether the container is running
-if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
+if [ "${READY}" = true ]; then
     echo ""
     echo "=========================================="
     echo "✅ PostgreSQL reset successfully!"
     echo "=========================================="
     echo ""
     echo "📋 Connection information:"
-    echo "   Host: localhost (ou ${CONTAINER_NAME} via Docker network)"
+    echo "   Host: localhost (or ${CONTAINER_NAME} via Docker network)"
     echo "   Port: ${POSTGRES_PORT}"
     echo "   Database: ${POSTGRES_DB}"
     echo "   User: ${POSTGRES_USER}"
@@ -121,6 +175,6 @@ if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
     echo ""
 else
     echo ""
-    echo "❌ Error creating the container!"
+    echo "❌ PostgreSQL did not become ready within 30 seconds (check: docker logs ${CONTAINER_NAME})."
     exit 1
 fi
