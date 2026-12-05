@@ -9,6 +9,8 @@ import com.onurbcd.cli.validator.Action;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.io.IOException;
@@ -28,6 +30,7 @@ public class StorageService {
             var filePath = getFilePath(storagePath, document);
             Action.checkIf(Files.notExists(filePath)).orElseThrow(ErrorCode.FILE_ALREADY_EXISTS, filePath.toString());
             Files.createDirectories(storagePath);
+            removeOnRollback(filePath);
             Files.copy(inputStream, filePath);
         } catch (IOException e) {
             log.error("Storage File Save", e);
@@ -35,14 +38,59 @@ public class StorageService {
         }
     }
 
+    /**
+     * Deletes the stored file. Inside a transaction the deletion is deferred until after the commit, so a rollback
+     * never loses a file whose database row still exists.
+     */
     public void deleteFile(Document document) {
+        var filePath = getFilePath(document);
+
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        deleteQuietly(filePath);
+                    } catch (ApiException e) {
+                        log.error("Storage File Delete after commit failed: {}", filePath, e);
+                    }
+                }
+            });
+            return;
+        }
+
+        deleteQuietly(filePath);
+    }
+
+    private void deleteQuietly(Path filePath) {
         try {
-            var filePath = getFilePath(document);
             Files.deleteIfExists(filePath);
         } catch (IOException e) {
             log.error("Storage File Delete", e);
             throw new ApiException(ErrorCode.STORAGE_FILE_DELETE, e);
         }
+    }
+
+    /** Removes the file written in this transaction unless the transaction commits (no orphan files). */
+    private void removeOnRollback(Path filePath) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) {
+                    return;
+                }
+
+                try {
+                    Files.deleteIfExists(filePath);
+                } catch (IOException e) {
+                    log.error("Storage File cleanup after rollback failed: {}", filePath, e);
+                }
+            }
+        });
     }
 
     private Path getFilePath(Document document) {
