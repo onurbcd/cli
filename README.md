@@ -161,6 +161,41 @@ Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB 
 
 `./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no volume); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
+## Running locally
+
+### Development environment
+
+1. **Configure the variables.** Copy the template and fill it in (see [Credentials and keys](#credentials-and-keys-env) for each variable):
+
+   ```bash
+   cp .env.example .env
+   openssl rand -base64 32          # paste the output into CLI_CRYPTO_KEY
+   ```
+
+   Use absolute paths for `CLI_STORAGE_PATH` and `CLI_FILES_PATH`; `CLI_FILES_PATH` must already exist. `.env` is read from the directory where you start the application, so run from the repository root. Variables set in the OS environment are an alternative to `.env`.
+
+2. **Start PostgreSQL.** Docker is required. The script reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from `.env` and creates the container `postgres-cli` (PostgreSQL 17, database `cli`, bound to `127.0.0.1:5432`):
+
+   ```bash
+   ./reset-db.sh              # disposable: no volume, data is lost on every run
+   ./reset-db.sh --persist    # keeps data in the volume postgres-cli-data
+   ```
+
+   The application connects to `jdbc:postgresql://localhost:5432/cli` and Flyway applies the migrations on start-up, so no manual schema setup is needed.
+
+3. **Run the application.**
+
+   ```bash
+   ./mvnw spring-boot:run
+   SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run   # DEBUG logs and SQL statements
+   ```
+
+   The interactive shell opens once start-up finishes. If a variable is missing or a path is invalid, the application stops with a message naming the problem. Logs are written to `logs/cli.log`, not to the console.
+
+### Test environment
+
+Tests do not use `.env`, the development database or local paths. `./mvnw test` runs the unit tests and needs neither PostgreSQL nor Docker. `./mvnw verify` also runs the `*IT` integration tests, which start their own disposable PostgreSQL through Testcontainers, so only a Docker-compatible runtime is needed. Do not start `postgres-cli` for tests, and expect no test to touch its data. See [Automated Tests](#automated-tests).
+
 ## Postgres in Docker
 
 Prefer `./reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
