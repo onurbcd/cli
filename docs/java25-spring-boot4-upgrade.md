@@ -236,7 +236,7 @@ When the previous checkpoints compile, run:
 ./mvnw -DskipTests clean verify
 ```
 
-To verify start-up and migrations, first confirm that PostgreSQL is running and that the credentials in `src/main/resources/application.yml` work in your environment. Then start the CLI:
+To verify start-up and migrations, first confirm that PostgreSQL is running and that the credentials in `.env` (`CLI_DB_USERNAME` / `CLI_DB_PASSWORD`) work in your environment. Then start the CLI:
 
 ```bash
 ./mvnw spring-boot:run

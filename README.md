@@ -163,12 +163,15 @@ Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB 
 
 ## Postgres in Docker
 
+Prefer `./reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
+
 ```bash
-docker run -p5432:5432 --name postgres \
-  -e POSTGRES_PASSWORD="$CLI_DB_PASSWORD" \
+docker run --name postgres-cli -d \
+  -p 127.0.0.1:5432:5432 \
   -e POSTGRES_USER="$CLI_DB_USERNAME" \
-  -e POSTGRES_DB=eru-service \
-  -d postgres:17
+  -e POSTGRES_PASSWORD="$CLI_DB_PASSWORD" \
+  -e POSTGRES_DB=cli \
+  postgres:17
 ```
 
 ## Update Maven Wrapper Version
