@@ -48,6 +48,13 @@ class ErrorCodeTest {
                 entry("DAY_CHANGED", "Balance day cannot be changed"),
                 entry("DAY_IN_FUTURE", "Balance day cannot be greater than today"),
                 entry("DAY_SOURCE_CHANGED", "Balance source cannot be changed"),
+                entry("DB_CONSTRAINT_UNKNOWN", "Could not a b: the data violates a database rule"),
+                entry("DB_CONSTRAINT_VIOLATION", "Could not a b: c"),
+                entry("DB_NOT_NULL", "Could not a b: the field 'c' is mandatory"),
+                entry("DB_REFERENCE_IN_USE", "Could not a b: it is still used as the c of d records"),
+                entry("DB_REFERENCE_LINKED", "Could not a b: it is linked to the c of d records"),
+                entry("DB_REFERENCE_MISSING", "Could not a b: the c it refers to does not exist"),
+                entry("DB_VALUE_TOO_LONG", "Could not a b: a value is longer than the allowed c characters"),
                 entry("DOCUMENT_GENERATE_HASH", "No Such Algorithm Exception: x"),
                 entry("DOCUMENT_IS_EMPTY", "Document is empty"),
                 entry("DOCUMENT_MIME_TYPE_IS_BLANK", "Document mime type is mandatory"),
@@ -74,7 +81,7 @@ class ErrorCodeTest {
                 entry("OPEN_BILLS_REQUIRED", "Create an open bill for 03/2026 before proceeding"));
     }
 
-    /** Sample arguments matching each message's placeholders (month 3, year 2026; "A"/"B"; "x"; 1/2). */
+    /** Sample arguments matching each message's placeholders (month 3, year 2026; "A"/"B"; "x"; 1/2; "a".."d" for the database errors). */
     private static Object[] sampleArgs(ErrorCode code) {
         return switch (code) {
             case BALANCE_OPERATION_MISSING ->
@@ -85,6 +92,12 @@ class ErrorCodeTest {
                     new Object[]{"x"};
             case SEQUENCE_CHANGED ->
                     new Object[]{1, 2};
+            case DB_CONSTRAINT_UNKNOWN ->
+                    new Object[]{"a", "b"};
+            case DB_CONSTRAINT_VIOLATION, DB_NOT_NULL, DB_REFERENCE_MISSING, DB_VALUE_TOO_LONG ->
+                    new Object[]{"a", "b", "c"};
+            case DB_REFERENCE_IN_USE, DB_REFERENCE_LINKED ->
+                    new Object[]{"a", "b", "c", "d"};
             default -> new Object[0];
         };
     }

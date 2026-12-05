@@ -202,6 +202,10 @@ The previous values were committed to this public repository, so they must be ro
 
 Logs go to a rotating file (`./logs/cli.log`, or `$CLI_LOG_PATH/cli.log`; 10 MB per file, 14 days, 100 MB cap) because the interactive shell shares the console. Default levels: root `WARN`, `com.onurbcd.cli` `INFO`; the console only shows `ERROR`. Run with `SPRING_PROFILES_ACTIVE=dev` for `DEBUG` application logs and SQL statements (without bound values; never set `org.hibernate.orm.jdbc.bind` to `TRACE`, it would write secrets to the log).
 
+## Database error messages
+
+When the database rejects a write, the command fails with a domain message instead of the raw PostgreSQL text (which carries the rejected values), e.g. `Could not delete the day: it is still used as the payment date of bill records`. `DatabaseErrorAspect` wraps every `@Command` method and `DatabaseErrorTranslator` builds the message from the SQLSTATE, the statement (create/update/delete), which side of a foreign key was written and the `DbConstraint` catalog; anything it cannot classify gets a generic message. **Every new migration that adds or renames a constraint must add or update its `DbConstraint` entry**: `DbConstraintCatalogIT` compares the catalog with the migrated schema and fails otherwise.
+
 ## Database modes, permissions and backup
 
 `./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).

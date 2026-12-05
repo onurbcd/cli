@@ -15,7 +15,7 @@
 
     <groupId>com.onurbcd</groupId>
     <artifactId>cli</artifactId>
-    <version>2.0.0-rc4</version>
+    <version>2.0.0-rc5</version>
     <name>cli</name>
     <description>Personal-finance CLI: budgets, balances, bills, documents and secrets</description>
 
@@ -97,6 +97,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Aspect that translates database errors raised by @Command methods into domain messages. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aspectj</artifactId>
         </dependency>
 
         <!-- OTHERS -->
@@ -312,11 +318,13 @@
                             <includes>
                                 <include>${jacoco.check.includes}</include>
                                 <include>com/onurbcd/cli/StartupCounter.class</include>
+                                <include>com/onurbcd/cli/aspect/*.class</include>
                                 <include>com/onurbcd/cli/command/**/*.class</include>
                                 <include>com/onurbcd/cli/config/**/*.class</include>
                                 <include>com/onurbcd/cli/dto/**/*.class</include>
                                 <include>com/onurbcd/cli/enums/*.class</include>
                                 <include>com/onurbcd/cli/exception/ApiException.class</include>
+                                <include>com/onurbcd/cli/exception/DatabaseErrorTranslator.class</include>
                                 <include>com/onurbcd/cli/factory/*.class</include>
                                 <include>com/onurbcd/cli/formatter/*.class</include>
                                 <include>com/onurbcd/cli/helper/*.class</include>
