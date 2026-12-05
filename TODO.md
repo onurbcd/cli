@@ -61,7 +61,7 @@ Execution by checkpoints to make review and independent commits easier:
 ## Phase 5 — Persistence, transactions and errors
 
 - [x] Handle known database errors with useful domain messages, including constraint violations. `DatabaseErrorAspect` (around every `@Command`, new `spring-boot-starter-aspectj`) + `DatabaseErrorTranslator` + `DbConstraint` catalog of the 42 named constraints; messages depend on SQLSTATE, statement verb and FK side, with a generic fallback and no raw database text. `DbConstraintCatalogIT` keeps the catalog in sync with the migrations. No constraint renames were needed (all were already named).
-- [ ] Inject the required beans into constraint validators, where applicable.
+- [x] Inject the required beans into constraint validators, where applicable. Already in place (`a5a0cec`): `MaxYearValidator(Clock)` and `MinYearValidator(AdminProperties)` use constructor injection via the Spring `LocalValidatorFactoryBean`, which `JpaConfig` also hands to Hibernate. New `JpaConfigValidationIT` proves it on the JPA persist path (valid, min year, below min, above current year); `JpaConfig` PIT 2/2. Note: Hibernate validates at flush, not at `persist`.
 - [ ] Ensure consistency between database transactions and multipart files: remove files if the transaction fails or write to the storage only after the commit.
 - [ ] Review limits and integrity constraints of the migrations and entities without changing already applied migrations; schema changes must use new Flyway migrations.
 
