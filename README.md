@@ -168,18 +168,18 @@ The value is one class-file pattern: slashes, `.class` suffix, wildcards allowed
 
 ### Writing tests with the Claude Code skill
 
-The project has a skill, `.claude/skills/spring-boot-testing`, that writes the tests for **one class or one whole package per run**. In Claude Code, run:
+The `java-testing` skill (a general Claude Code skill, not part of this repository) writes the tests for **one class or one whole package per run**. In Claude Code, run:
 
 ```
-/spring-boot-testing NumberUtil
-/spring-boot-testing com.onurbcd.cli.config
+/java-testing NumberUtil
+/java-testing com.onurbcd.cli.config
 ```
 
 A package argument covers the classes directly in that package (add `.**` to include sub-packages, e.g. `com.onurbcd.cli.service.**`). The skill lists the classes, skips what is not testable or already gated, asks for confirmation when there are more than about 8, and then runs the full workflow (tests, JaCoCo, PIT, gate) class by class. Use it for packages with few classes or when you want to do more in one go.
 
 The skill finds the class, reads `pom.xml` to match the project's versions, lists every branch, exception and collaborator call, writes `NumberUtilTest` (and an `*IT` when a real database is needed), measures coverage with JaCoCo until the class reaches 100%, runs PIT (always, never skipped), and reports what it did. The skill is not allowed to skip any of its steps. It never runs write git commands, so review and commit the result yourself. A typical session for one class:
 
-1. `/spring-boot-testing <ClassName>`
+1. `/java-testing <ClassName>`
 2. `./mvnw verify -Djacoco.check.includes=<package/path>/<ClassName>.class` to confirm 100%
 3. Run the PIT command above and fix any surviving mutant
 4. Add the class (or, for a finished package, the package pattern) to the permanent gate in `pom.xml` and update `TODO.md`
