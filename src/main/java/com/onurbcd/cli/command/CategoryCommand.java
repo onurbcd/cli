@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 import static com.onurbcd.cli.util.Constant.CATEGORY;
+import static com.onurbcd.cli.util.Constant.TREE_EMPTY;
 import static com.onurbcd.cli.util.ParamUtil.getSortProps;
 
 @Component
@@ -95,6 +96,19 @@ public class CategoryCommand extends BaseCommand {
     ) {
         var filter = CategoryFilter.of(active, search, parentId, level, lastBranch);
         return baseGetAll(filter, pageNumber, pageSize, direction, getSortProps(properties, "level", "name"));
+    }
+
+    @Command(name = "category-tree", description = "Show the category hierarchy as a tree.")
+    public String tree(
+            @Option(shortName = 'n', longName = "name",
+                    description = "Show only the category with this exact name and all its descendants.")
+            String name,
+
+            @Option(shortName = 'a', longName = "active", description = "Filter's active option.")
+            Boolean active
+    ) {
+        var roots = service.getTree(name, active);
+        return roots.isEmpty() ? shellHelper.warning(TREE_EMPTY) : shellHelper.printTree(roots);
     }
 
     @Command(name = "category-update", description = "Update category's status by id.")

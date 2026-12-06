@@ -5,6 +5,7 @@ import com.onurbcd.cli.persistency.entity.Category;
 import com.onurbcd.cli.persistency.entity.QCategory;
 import com.querydsl.core.BooleanBuilder;
 import org.assertj.core.groups.Tuple;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -236,6 +238,86 @@ class CategoryRepositoryIT extends AbstractRepositoryIT {
             assertThat(row.getParentId()).isEqualTo(atarId());
             assertThat(row.getLevel()).isEqualTo((short) 2);
             assertThat(row.getDescription()).isEqualTo("Description");
+        }
+    }
+
+    @Nested
+    @DisplayName("getTreeRows")
+    class TreeRows {
+
+        private UUID food;
+
+        @BeforeEach
+        void setUpTree() {
+            food = fixtures.category("Food", atarId(), 2, false);
+            var fruit = fixtures.category("Fruit", food, 3, true);
+            fixtures.category("Home", atarId(), 2, true);
+            repository.updateActive(fruit, false);
+        }
+
+        private List<Tuple> tuples(List<CategoryTreeRow> rows) {
+            return rows.stream()
+                    .map(row -> Tuple.tuple(row.getName(), row.getParentId(), row.getActive()))
+                    .toList();
+        }
+
+        @Test
+        @DisplayName("without name and status, should return every category from the roots, ordered by name")
+        void givenNoNameNoActive_whenGetTreeRows_shouldReturnAll() {
+            var result = repository.getTreeRows(null, null);
+
+            assertThat(tuples(result)).containsExactly(
+                    Tuple.tuple(ATAR, null, true),
+                    Tuple.tuple("Food", atarId(), true),
+                    Tuple.tuple("Fruit", food, false),
+                    Tuple.tuple("Home", atarId(), true));
+            assertThat(result.getFirst().getId()).isEqualTo(atarId());
+        }
+
+        @Test
+        @DisplayName("with a name, should return that category and all descendants only")
+        void givenName_whenGetTreeRows_shouldReturnSubtree() {
+            var result = repository.getTreeRows("Food", null);
+
+            assertThat(tuples(result)).containsExactly(
+                    Tuple.tuple("Food", atarId(), true), Tuple.tuple("Fruit", food, false));
+        }
+
+        @Test
+        @DisplayName("with a leaf name, should return only that category")
+        void givenLeafName_whenGetTreeRows_shouldReturnItself() {
+            assertThat(tuples(repository.getTreeRows("Home", null)))
+                    .containsExactly(Tuple.tuple("Home", atarId(), true));
+        }
+
+        @Test
+        @DisplayName("with active=true, should hide inactive categories and their subtrees")
+        void givenActiveTrue_whenGetTreeRows_shouldPruneInactive() {
+            repository.updateActive(food, false);
+
+            var result = repository.getTreeRows(null, true);
+
+            assertThat(tuples(result)).containsExactly(
+                    Tuple.tuple(ATAR, null, true), Tuple.tuple("Home", atarId(), true));
+        }
+
+        @Test
+        @DisplayName("with active=false and a name, should return nothing when the named category is active")
+        void givenActiveFalseAndActiveName_whenGetTreeRows_shouldReturnEmpty() {
+            assertThat(repository.getTreeRows("Home", false)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("with active=false and an inactive name, should return it")
+        void givenActiveFalseAndInactiveName_whenGetTreeRows_shouldReturnIt() {
+            assertThat(tuples(repository.getTreeRows("Fruit", false)))
+                    .containsExactly(Tuple.tuple("Fruit", food, false));
+        }
+
+        @Test
+        @DisplayName("with an unknown name, should return nothing")
+        void givenUnknownName_whenGetTreeRows_shouldReturnEmpty() {
+            assertThat(repository.getTreeRows("Missing", null)).isEmpty();
         }
     }
 }

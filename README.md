@@ -28,6 +28,7 @@ day-get                                              # list years and months
 
 category-save                          # create a category (interactive prompts)
 category-get-all --search food         # list categories matching "food"
+category-tree --name Food              # show "Food" and all its descendants as a tree
 
 balance-save                           # create an income or outcome (interactive prompts)
 balance-get-all --year 2026 --month 5 --balanceType OUTCOME

@@ -2,6 +2,7 @@ package com.onurbcd.cli.helper;
 
 import com.onurbcd.cli.annotation.Helper;
 import com.onurbcd.cli.dto.Dtoable;
+import com.onurbcd.cli.dto.category.CategoryTreeNode;
 import com.onurbcd.cli.enums.Codeable;
 import com.onurbcd.cli.enums.EruTable;
 import com.onurbcd.cli.formatter.BigDecimalFormatter;
@@ -15,6 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 
 import static com.onurbcd.cli.util.Constant.*;
 
@@ -56,6 +58,33 @@ public class ShellHelper {
                 .on(CellMatchers.row(0)).addAligner(SimpleHorizontalAligner.center)
                 .build()
                 .render(1000);
+    }
+
+    public String printTree(List<CategoryTreeNode> roots) {
+        var out = new StringBuilder();
+
+        for (var root : roots) {
+            appendNode(out, root, "", "");
+        }
+
+        return out.toString();
+    }
+
+    private void appendNode(StringBuilder out, CategoryTreeNode node, String linePrefix, String childPrefix) {
+        out.append(linePrefix).append(node.getName());
+
+        if (!node.isActive()) {
+            out.append(TREE_INACTIVE);
+        }
+
+        out.append(System.lineSeparator());
+        var children = node.getChildren();
+
+        for (var i = 0; i < children.size(); i++) {
+            var last = i == children.size() - 1;
+            appendNode(out, children.get(i), childPrefix + (last ? TREE_LAST : TREE_BRANCH),
+                    childPrefix + (last ? TREE_BLANK : TREE_PIPE));
+        }
     }
 
     public String error(String message) {

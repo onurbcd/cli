@@ -4,6 +4,7 @@ import com.onurbcd.cli.annotation.PrimeService;
 import com.onurbcd.cli.dto.Dtoable;
 import com.onurbcd.cli.dto.category.CategoryDto;
 import com.onurbcd.cli.dto.category.CategorySaveDto;
+import com.onurbcd.cli.dto.category.CategoryTreeNode;
 import com.onurbcd.cli.dto.filter.CategoryFilter;
 import com.onurbcd.cli.dto.filter.Filterable;
 import com.onurbcd.cli.enums.Domain;
@@ -18,6 +19,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.shell.jline.tui.component.flow.SelectItem;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -49,7 +52,7 @@ public class CategoryService
         var category = fillValues(categorySaveDto, current, parent);
         category = repository.save(category);
 
-        if (id == null && Boolean.TRUE.equals(parent.getLastBranch())) {
+        if (parent != null && Boolean.TRUE.equals(parent.getLastBranch())) {
             repository.updateLastBranch(Boolean.FALSE, parent.getId());
         }
 
@@ -79,6 +82,41 @@ public class CategoryService
                 .stream()
                 .map(categoryItem -> SelectItem.of(categoryItem.getName(), categoryItem.getId().toString()))
                 .toList();
+    }
+
+    /**
+     * Builds the category hierarchy from a single recursive database query that already applies {@code name} and
+     * {@code active}; a category hidden by {@code active} also hides its subtree.
+     *
+     * @param name the exact name of the category whose subtree (itself and all its descendants) is returned, or
+     *             {@code null} for the whole forest
+     * @param active only categories with this status, or {@code null} for all of them
+     * @return the root nodes, each with its children attached
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryTreeNode> getTree(@Nullable String name, @Nullable Boolean active) {
+        var rows = repository.getTreeRows(name, active);
+
+        var byId = new HashMap<UUID, CategoryTreeNode>();
+
+        for (var row : rows) {
+            byId.put(row.getId(), new CategoryTreeNode(row.getId(), row.getName(), row.getParentId(), row.getActive()));
+        }
+
+        var roots = new ArrayList<CategoryTreeNode>();
+
+        for (var row : rows) {
+            var node = byId.get(row.getId());
+            var parent = row.getParentId() != null ? byId.get(row.getParentId()) : null;
+
+            if (parent != null) {
+                parent.getChildren().add(node);
+            } else {
+                roots.add(node);
+            }
+        }
+
+        return roots;
     }
 
     private Category fillValues(CategorySaveDto categorySaveDto, @Nullable CategoryDto current,

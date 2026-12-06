@@ -67,7 +67,7 @@ Execution by checkpoints to make review and independent commits easier:
 
 ## Phase 6 — Features and refactorings
 
-- [ ] Create a tree view for categories.
+- [x] Create a tree view for categories. `category-tree` command (`--name` for a category and all its descendants, `--active` to filter by status; inactive nodes are marked): `CategoryRepository.getTreeNodes` projection → `CategoryService.getTree` builds the hierarchy → `ShellHelper.printTree` draws it. Covered by unit tests, `CategoryRepositoryIT` and PIT (100%).
 - [x] Show a seconds counter during CLI start-up, until the shell is ready. `StartupCounter` (daemon thread) starts in `main` and is stopped on `ApplicationStartedEvent`; covered by `StartupCounterTest` (100% lines, PIT 12/12) and protected in the JaCoCo gate. Added out of order at the user's request; the active phase remains 4.
 - [ ] Refactor sequence: evaluate removing `update sequence` and using only the swap operation (`swap sequence`), with tests covering conflicts and limits.
 - [ ] Complete the `version` command with useful application version information.

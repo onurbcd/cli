@@ -10,6 +10,12 @@ public final class Constant {
      * MISCELLANEOUS
      */
     public static final String BOGUS_NAME = "bogus";
+    public static final String TREE_EMPTY = "No categories found for the given filters.";
+    public static final String TREE_BRANCH = "├── ";
+    public static final String TREE_LAST = "└── ";
+    public static final String TREE_PIPE = "│   ";
+    public static final String TREE_BLANK = "    ";
+    public static final String TREE_INACTIVE = " (inactive)";
     public static final String PAGE_INFO = "%nNumber Of Elements: %d%nCurrent Page: %d%nTotal Elements: %d%nTotal Pages: %d";
     public static final String ANSI_RED = "\u001B[31m";
     public static final String ANSI_GREEN = "\u001B[32m";

@@ -2,13 +2,12 @@ package com.onurbcd.cli.helper;
 
 import com.onurbcd.cli.dto.Dtoable;
 import com.onurbcd.cli.dto.PrimeDto;
+import com.onurbcd.cli.dto.category.CategoryTreeNode;
 import com.onurbcd.cli.enums.CurrencyType;
 import com.onurbcd.cli.enums.EruTable;
 import com.onurbcd.cli.formatter.BigDecimalFormatter;
 import com.onurbcd.cli.formatter.CodeableFormatter;
 import com.onurbcd.cli.formatter.LocalDateTimeFormatter;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -80,24 +79,11 @@ class ShellHelperTest {
                 new CodeableFormatter());
     }
 
-    @Getter
-    @AllArgsConstructor
-    public static class SourceRow {
-        private final UUID id;
-        private final String name;
-        private final Boolean active;
-        private final UUID incomeSourceId;
-        private final String incomeSourceName;
-        private final CurrencyType sourceType;
-        private final CurrencyType currencyType;
-        private final BigDecimal balance;
+    public record SourceRow(UUID id, String name, Boolean active, UUID incomeSourceId, String incomeSourceName,
+                                CurrencyType sourceType, CurrencyType currencyType, BigDecimal balance) {
     }
 
-    @Getter
-    @AllArgsConstructor
-    public static class DayRow {
-        private final Integer calendarYear;
-        private final Integer calendarMonth;
+    public record DayRow(Integer calendarYear, Integer calendarMonth) {
     }
 
     private static PrimeDto dto() {
@@ -192,6 +178,42 @@ class ShellHelperTest {
             var result = color.apply(helper, MESSAGE);
 
             assertThat(result).isEqualTo(prefix + MESSAGE + ESC + "[0m");
+        }
+    }
+
+    @Nested
+    @DisplayName("printTree")
+    class PrintTree {
+
+        @Test
+        @DisplayName("should draw nested nodes with branch glyphs and mark inactive ones")
+        void givenForest_whenPrintTree_shouldDrawTree() {
+            var atar = new CategoryTreeNode(ID, "Atar", null, true);
+            var food = new CategoryTreeNode(ID, "Food", ID, true);
+            var fruit = new CategoryTreeNode(ID, "Fruit", ID, false);
+            var home = new CategoryTreeNode(ID, "Home", ID, true);
+            var rent = new CategoryTreeNode(ID, "Rent", ID, true);
+            var bank = new CategoryTreeNode(ID, "Bank", null, true);
+            atar.getChildren().addAll(List.of(food, home));
+            food.getChildren().add(fruit);
+            home.getChildren().add(rent);
+
+            var result = helper.printTree(List.of(atar, bank));
+
+            assertThat(result).isEqualToNormalizingNewlines("""
+                    Atar
+                    ├── Food
+                    │   └── Fruit (inactive)
+                    └── Home
+                        └── Rent
+                    Bank
+                    """);
+        }
+
+        @Test
+        @DisplayName("when there are no nodes, should return an empty string")
+        void givenNoNodes_whenPrintTree_shouldReturnEmpty() {
+            assertThat(helper.printTree(List.of())).isEmpty();
         }
     }
 }

@@ -4,6 +4,7 @@ import com.onurbcd.cli.TestValidator;
 import com.onurbcd.cli.dto.Dtoable;
 import com.onurbcd.cli.dto.category.CategoryPatchDto;
 import com.onurbcd.cli.dto.category.CategorySaveDto;
+import com.onurbcd.cli.dto.category.CategoryTreeNode;
 import com.onurbcd.cli.dto.filter.CategoryFilter;
 import com.onurbcd.cli.enums.EruTable;
 import com.onurbcd.cli.enums.FlowType;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Answers;
@@ -42,6 +44,7 @@ import static com.onurbcd.cli.TestConstants.ID;
 import static com.onurbcd.cli.TestConstants.PARENT_ID;
 import static com.onurbcd.cli.TestFactory.createCategoryDto;
 import static com.onurbcd.cli.util.Constant.OPERATION_CANCELLED;
+import static com.onurbcd.cli.util.Constant.TREE_EMPTY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -341,6 +344,41 @@ class CategoryCommandTest {
             assertThat(dtoCaptor.getValue()).isInstanceOf(CategoryPatchDto.class);
             assertThat(dtoCaptor.getValue().isActive()).isEqualTo(active);
             verify(shellHelper).success("Category with id %s updated with success.".formatted(ID));
+            verifyNoMoreInteractions(categoryService, shellHelper);
+        }
+    }
+
+    @Nested
+    @DisplayName("tree")
+    class Tree {
+
+        @Test
+        @DisplayName("should render the tree returned by the service for the given name and status")
+        void givenNameAndActive_whenTree_shouldPrintServiceTree() {
+            var roots = List.of(new CategoryTreeNode(ID, "root", null, true));
+            when(categoryService.getTree("Food", Boolean.TRUE)).thenReturn(roots);
+            when(shellHelper.printTree(roots)).thenReturn("rendered");
+
+            var result = command.tree("Food", Boolean.TRUE);
+
+            assertThat(result).isEqualTo("rendered");
+            verify(categoryService).getTree("Food", Boolean.TRUE);
+            verify(shellHelper).printTree(roots);
+            verifyNoMoreInteractions(categoryService, shellHelper);
+        }
+
+        @ParameterizedTest(name = "[{index}] name={0}, active={1}")
+        @CsvSource(value = {"Missing,null", "null,false", "null,null"}, nullValues = "null")
+        @DisplayName("when nothing matches, should return the empty-result warning and not render a tree")
+        void givenNoMatch_whenTree_shouldReturnWarning(String name, Boolean active) {
+            when(categoryService.getTree(name, active)).thenReturn(List.of());
+            when(shellHelper.warning(TREE_EMPTY)).thenReturn("nothing");
+
+            var result = command.tree(name, active);
+
+            assertThat(result).isEqualTo("nothing");
+            verify(categoryService).getTree(name, active);
+            verify(shellHelper).warning(TREE_EMPTY);
             verifyNoMoreInteractions(categoryService, shellHelper);
         }
     }

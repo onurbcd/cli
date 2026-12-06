@@ -4,6 +4,7 @@ import com.onurbcd.cli.annotation.PrimeService;
 import com.onurbcd.cli.dto.ItemDto;
 import com.onurbcd.cli.dto.category.CategoryDto;
 import com.onurbcd.cli.dto.category.CategorySaveDto;
+import com.onurbcd.cli.dto.category.CategoryTreeNode;
 import com.onurbcd.cli.dto.filter.CategoryFilter;
 import com.onurbcd.cli.enums.Domain;
 import com.onurbcd.cli.enums.ErrorCode;
@@ -12,6 +13,7 @@ import com.onurbcd.cli.mapper.CategoryToEntityMapper;
 import com.onurbcd.cli.persistency.entity.Category;
 import com.onurbcd.cli.persistency.predicate.CategoryPredicateBuilder;
 import com.onurbcd.cli.persistency.repository.CategoryRepository;
+import com.onurbcd.cli.persistency.repository.CategoryTreeRow;
 import com.onurbcd.cli.validator.CategoryValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -345,6 +348,91 @@ class CategoryServiceTest {
             assertThat(result).usingRecursiveComparison().isEqualTo(List.of(
                     SelectItem.of("first", ID.toString()), SelectItem.of("second", PARENT_ID.toString())));
             verify(repository).getCategoryItems(SOURCE_ID, excludeAtar);
+            verifyNoMoreInteractions(repository);
+        }
+    }
+
+    @Nested
+    @DisplayName("getTree")
+    class GetTree {
+
+        private record Row(UUID id, String name, UUID parentId, boolean active) implements CategoryTreeRow {
+
+            @Override
+            public UUID getId() {
+                return id;
+            }
+
+            @Override
+            public String getName() {
+                return name;
+            }
+
+            @Override
+            public UUID getParentId() {
+                return parentId;
+            }
+
+            @Override
+            public boolean getActive() {
+                return active;
+            }
+        }
+
+        private final Row atar = new Row(PARENT_ID, "Atar", null, true);
+        private final Row food = new Row(ID, "Food", PARENT_ID, true);
+        private final Row fruit = new Row(SOURCE_ID, "Fruit", ID, false);
+        private final Row bank = new Row(GRANDPARENT_ID, "Bank", null, true);
+
+        @Test
+        @DisplayName("without name, should nest the rows under their parents and return the roots")
+        void givenNoName_whenGetTree_shouldReturnForest() {
+            when(repository.getTreeRows(null, null)).thenReturn(List.of(atar, bank, food, fruit));
+
+            var result = service.getTree(null, null);
+
+            assertThat(result).extracting(CategoryTreeNode::getId).containsExactly(PARENT_ID, GRANDPARENT_ID);
+            var atarNode = result.getFirst();
+            assertThat(atarNode.getName()).isEqualTo("Atar");
+            assertThat(atarNode.getParentId()).isNull();
+            assertThat(atarNode.isActive()).isTrue();
+            assertThat(atarNode.getChildren()).hasSize(1);
+            var foodNode = atarNode.getChildren().getFirst();
+            assertThat(foodNode.getName()).isEqualTo("Food");
+            assertThat(foodNode.getParentId()).isEqualTo(PARENT_ID);
+            assertThat(foodNode.getChildren()).hasSize(1);
+            var fruitNode = foodNode.getChildren().getFirst();
+            assertThat(fruitNode.getName()).isEqualTo("Fruit");
+            assertThat(fruitNode.isActive()).isFalse();
+            assertThat(fruitNode.getChildren()).isEmpty();
+            assertThat(result.get(1).getChildren()).isEmpty();
+            verify(repository).getTreeRows(null, null);
+            verifyNoMoreInteractions(repository);
+        }
+
+        @Test
+        @DisplayName("with a name, should treat the row whose parent is absent as the root")
+        void givenName_whenGetTree_shouldReturnSubtree() {
+            when(repository.getTreeRows("Food", Boolean.TRUE)).thenReturn(List.of(food, fruit));
+
+            var result = service.getTree("Food", Boolean.TRUE);
+
+            assertThat(result).extracting(CategoryTreeNode::getId).containsExactly(ID);
+            assertThat(result.getFirst().getChildren()).extracting(CategoryTreeNode::getId).containsExactly(SOURCE_ID);
+            verify(repository).getTreeRows("Food", Boolean.TRUE);
+            verifyNoMoreInteractions(repository);
+        }
+
+        @ParameterizedTest(name = "[{index}] name={0}, active={1}")
+        @CsvSource(value = {"Missing,null", "Fruit,true", "null,false"}, nullValues = "null")
+        @DisplayName("when the query returns no rows, should return an empty list")
+        void givenNoRows_whenGetTree_shouldReturnEmpty(String name, Boolean active) {
+            when(repository.getTreeRows(name, active)).thenReturn(List.of());
+
+            var result = service.getTree(name, active);
+
+            assertThat(result).isEmpty();
+            verify(repository).getTreeRows(name, active);
             verifyNoMoreInteractions(repository);
         }
     }
