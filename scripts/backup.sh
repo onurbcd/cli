@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Backup of the database (pg_dump) and the documents (tar). Usage: ./backup.sh [destination-directory]
+# Backup of the database (pg_dump) and the documents (tar). Usage: ./scripts/backup.sh [destination-directory]
 # Default destination: ./backups (ignored by Git). Files are created with permission 600.
 # The backup does NOT include CLI_CRYPTO_KEY: keep the .env somewhere else safe,
 # otherwise the secrets cannot be decrypted.
@@ -8,8 +8,9 @@
 set -euo pipefail
 
 CONTAINER_NAME="postgres-cli"
-ENV_FILE="$(dirname "$0")/.env"
-DEST="${1:-$(dirname "$0")/backups}"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="$ROOT_DIR/.env"
+DEST="${1:-$ROOT_DIR/backups}"
 
 # Reads a single KEY from .env without sourcing it (values may contain shell metacharacters).
 read_env() {

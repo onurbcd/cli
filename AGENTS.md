@@ -10,7 +10,7 @@ This is a Java CLI built with Spring Shell and Maven. The target Java version an
 - `./mvnw test` runs the test suite (Spring Boot Test/JUnit dependencies are configured).
 - `./mvnw spring-boot:run` starts the CLI in the current environment.
 - `./mvnw verify` runs Maven verification, the Spotless import check and generates the JaCoCo report under `target/site/jacoco`.
-- `./validate.sh` runs everything the GitHub Actions workflow runs except Sonar (use `--quick` for a faster single pass). Run it before handing work back.
+- `./scripts/validate.sh` runs everything the GitHub Actions workflow runs except Sonar (use `--quick` for a faster single pass). Run it before handing work back.
 - `./mvnw verify -Plint` also runs Checkstyle, PMD and SpotBugs in report-only mode (add `-Dlint.fail=true` to fail on findings). Error Prone always runs as part of compilation. See "Static analysis" in `README.md`.
 
 The application uses PostgreSQL. For a local database, follow the Docker example in `README.md`; configure credentials and connection settings through the application configuration before running database-backed flows. Use `./mvnw` so builds use the checked-in Maven wrapper.
@@ -31,7 +31,7 @@ When the user refers to the TODO ("next TODO item", "pick up the TODO", "next it
 2. Take the first unchecked item of the active phase, one item at a time; do not start the next one on your own.
 3. Analyze the current state of the code, present a short plan and ask only about decisions that are the user's to make; then execute.
 4. Whenever the work involves generating or changing tests, use the `java-testing` skill (invoke it via the Skill tool) instead of writing the tests ad hoc.
-5. Verify before closing: run `./validate.sh` (or at least `./mvnw test` when the change is small) and mark the item `[x]` in `TODO.md` only after it passes.
+5. Verify before closing: run `./scripts/validate.sh` (or at least `./mvnw test` when the change is small) and mark the item `[x]` in `TODO.md` only after it passes.
 6. When a phase has no unchecked items left, update "Active phase" in `TODO.md`.
 7. Do not run write git operations; leave changes in the working tree for the user to commit.
 8. Finish by stating what was verified and what was not (for example, startup against a real database).

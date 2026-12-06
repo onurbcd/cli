@@ -71,12 +71,12 @@ java -version
 
 ### Validate before pushing
 
-`./validate.sh` runs locally what the GitHub Actions workflow runs, except Sonar (which runs on push). If it passes, the workflow's build and lint steps should pass too.
+`./scripts/validate.sh` runs locally what the GitHub Actions workflow runs, except Sonar (which runs on push). If it passes, the workflow's build and lint steps should pass too.
 
 ```bash
-./validate.sh              # same steps as the workflow, from a clean build
-./validate.sh --quick      # one strict pass, stops at the first failing tool; faster for iterating
-./validate.sh --no-clean   # reuse the existing target/ directory
+./scripts/validate.sh              # same steps as the workflow, from a clean build
+./scripts/validate.sh --quick      # one strict pass, stops at the first failing tool; faster for iterating
+./scripts/validate.sh --no-clean   # reuse the existing target/ directory
 ```
 
 The default mode mirrors the workflow: `verify -Plint` in report-only mode first (Error Prone, unit tests, JaCoCo report and gate, Spotless check, then Checkstyle, PMD and SpotBugs, so every tool runs and every report exists), a check that the JaCoCo report exists, and finally the enforcement run that fails on any Checkstyle, PMD or SpotBugs finding. It prints a summary (tests, line coverage, and the number of findings per tool) and exits non-zero on the first failing step, so it can also be used from a git hook. It needs JDK 25 (`sdk env`). `--quick` runs `verify -Plint -Dlint.fail=true` once; it is faster but shows only the first failing linter, so use the default mode before pushing. A full run took about a minute on the author's machine.
@@ -188,7 +188,7 @@ Test conventions used by the skill: method names as `given<Input>_when<Condition
 
 ## Credentials and keys (`.env`)
 
-Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start with a clear message if any of them is missing or if a configured path is relative or inaccessible. `reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
+Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start with a clear message if any of them is missing or if a configured path is relative or inaccessible. `scripts/reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
 
 | Variable | Purpose |
 |----------|---------|
@@ -209,7 +209,7 @@ When the database rejects a write, the command fails with a domain message inste
 
 ## Database modes, permissions and backup
 
-`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+`./scripts/reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./scripts/backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
 ## Running locally
 
@@ -227,8 +227,8 @@ When the database rejects a write, the command fails with a domain message inste
 2. **Start PostgreSQL.** Docker is required. The script reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from `.env` and creates the container `postgres-cli` (PostgreSQL 17, database `cli`, bound to `127.0.0.1:5432`):
 
    ```bash
-   ./reset-db.sh              # disposable: no volume, data is lost on every run
-   ./reset-db.sh --persist    # keeps data in the volume postgres-cli-data
+   ./scripts/reset-db.sh              # disposable: no volume, data is lost on every run
+   ./scripts/reset-db.sh --persist    # keeps data in the volume postgres-cli-data
    ```
 
    The application connects to `jdbc:postgresql://localhost:5432/cli` and Flyway applies the migrations on start-up, so no manual schema setup is needed.
@@ -248,7 +248,7 @@ Tests do not use `.env`, the development database or local paths. `./mvnw test` 
 
 ## Postgres in Docker
 
-Prefer `./reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
+Prefer `./scripts/reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `scripts/backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
 
 ```bash
 docker run --name postgres-cli -d \
