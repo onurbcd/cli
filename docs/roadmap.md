@@ -4,7 +4,7 @@ This file tracks the agreed improvements for the repository. The phases are numb
 
 ## Overall status
 
-- Active phase: **7 — Continuous quality** (Phase 6 complete; one item left)
+- Active phase: **none** (all phases complete)
 - Phase 1 was in progress; the items already verified in this migration are ticked below.
 - `todo-list` was reviewed and its items were incorporated below; the original file was preserved.
 
@@ -76,7 +76,7 @@ Execution by checkpoints to make review and independent commits easier:
 
 - [x] Set up a quality workflow/pipeline (`.github/workflows/quality-gate.yml`) pointed at SonarCloud (`onurbcd_cli`); the SonarQube instance on the old machine was dropped in favor of SonarCloud.
 - [x] Define automated checks for compilation, tests, coverage and static analysis. No new code: `./mvnw verify -Plint` (workflow and `scripts/validate.sh`) runs Error Prone at compile time, unit tests (`*Test`) and Testcontainers ITs (`*IT`), the JaCoCo report and the 100% line/branch per-class gate (`jacoco-check`), the Spotless import check, and Checkstyle, PMD and SpotBugs (report-only, enforced with `-Dlint.fail=true` in the "Enforce lint" step); the workflow also checks that `jacoco.xml` exists and waits for the SonarCloud quality gate.
-- [ ] Document local execution and pipeline configuration.
+- [x] Document local execution and pipeline configuration. README: "Validate before pushing" (`scripts/validate.sh` modes) and a new "Pipeline (GitHub Actions + SonarCloud)" section (triggers, steps and failure conditions, `SONAR_TOKEN`, SonarCloud project, branch protection, running Sonar locally). Documentation only.
 
 ## Initial snapshot of the project
 

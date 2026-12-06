@@ -119,7 +119,25 @@ Checkstyle and PMD analyze only hand-written code under `src/main/java`; tests a
 
 Each configuration file lists what was excluded and why (for example `EI_EXPOSE_REP` in SpotBugs, caused by Lombok getters and Spring constructor injection). To silence a rule, change it in the file above with a comment explaining the reason; avoid `@SuppressWarnings` on individual classes. The profile is report-only by default so it can be adopted gradually: fix the findings, then enable `-Dlint.fail=true` (or set `lint.fail` to `true` in `pom.xml`) so new findings break the build.
 
-The GitHub Actions workflow runs `./mvnw verify -Plint` (report-only, so Error Prone, the Spotless check, tests, JaCoCo and the Checkstyle, PMD and SpotBugs reports are all produced), then Sonar, and finally an enforcement step (`verify -Plint -Dlint.fail=true -DskipTests`) that fails on any Checkstyle, PMD or SpotBugs finding.
+### Pipeline (GitHub Actions + SonarCloud)
+
+`.github/workflows/quality-gate.yml` (workflow "Quality Gate") runs on every push to `main` and on pull requests (opened, synchronized, reopened). A new push to the same branch or PR cancels the previous run. The single job runs on `ubuntu-latest` (30 minute timeout, JDK 25 Temurin, Maven and Sonar caches) with these steps, in order:
+
+| Step | Command / action | Fails when |
+|---|---|---|
+| Build, test and analyze | `./mvnw verify -Plint` (report-only lint) | compilation, a test or IT (Testcontainers uses the runner's Docker), the JaCoCo 100% per-class gate, or the Spotless import check fails |
+| Check coverage report | `test -s target/site/jacoco/jacoco.xml` | the report is missing (Sonar would silently import no coverage) |
+| Run SonarQube Analysis | `sonar-maven-plugin:sonar -Dsonar.projectKey=onurbcd_cli -Dsonar.qualitygate.wait=true` | the SonarCloud quality gate fails |
+| Enforce lint | `./mvnw verify -Plint -Dlint.fail=true -DskipTests` | Checkstyle, PMD or SpotBugs report any finding (runs even if the quality gate failed, but not if Sonar was skipped) |
+| Upload reports | artifact `quality-reports` (14 days) | never; contains surefire reports, JaCoCo, `checkstyle-result.xml`, `pmd.xml`, `spotbugsXml.xml` |
+
+Configuration needed outside the repository:
+
+- Repository secret `SONAR_TOKEN`: a SonarCloud token with analysis permission on the project. `GITHUB_TOKEN` is provided by GitHub and lets Sonar read PR information.
+- SonarCloud: organization `onurbcd` and project key `onurbcd_cli` (also set in `pom.xml` as `sonar.organization`, `sonar.host.url` and `sonar.coverage.exclusions`). Analysis needs the full Git history, so the checkout uses `fetch-depth: 0`.
+- To make the check mandatory, require the "Build, analyze and quality gate" job in the branch protection rules of `main`.
+
+Locally, `./scripts/validate.sh` reproduces every step except Sonar (see "Validate before pushing"). To run Sonar from your machine, export `SONAR_TOKEN` and run the same `sonar-maven-plugin` command after `./mvnw verify -Plint`.
 
 ## Automated Tests
 
