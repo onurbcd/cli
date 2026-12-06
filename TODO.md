@@ -69,7 +69,7 @@ Execution by checkpoints to make review and independent commits easier:
 
 - [x] Create a tree view for categories. `category-tree` command (`--name` for a category and all its descendants, `--active` to filter by status; inactive nodes are marked): `CategoryRepository.getTreeNodes` projection → `CategoryService.getTree` builds the hierarchy → `ShellHelper.printTree` draws it. Covered by unit tests, `CategoryRepositoryIT` and PIT (100%).
 - [x] Show a seconds counter during CLI start-up, until the shell is ready. `StartupCounter` (daemon thread) starts in `main` and is stopped on `ApplicationStartedEvent`; covered by `StartupCounterTest` (100% lines, PIT 12/12) and protected in the JaCoCo gate. Added out of order at the user's request; the active phase remains 4.
-- [ ] Complete the `version` command with useful application version information.
+- [x] Complete the `version` command with useful application version information. No new code: the built-in Spring Shell `version` command is fed by the `build-info` goal of `spring-boot-maven-plugin` and by `git-commit-id-maven-plugin` (BOM-managed, tolerates builds without `.git`), and `spring.shell.command.version.show-*` in `application.yml` shows name, version, Git branch, short commit and commit time (build time omitted: the reproducible build pins it to 1980). Guarded by `VersionCommandConfigurationTest`.
 - [ ] Evaluate organizing code by feature/domain as the project grows, without a broad reorganization lacking proven benefit.
 
 ## Phase 7 — Continuous quality
