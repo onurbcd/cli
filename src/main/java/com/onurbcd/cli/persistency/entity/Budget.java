@@ -45,7 +45,8 @@ public class Budget extends Prime implements SequenceEntity {
     private Short refMonth;
 
     @NotNull
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(nullable = false)
     private BillType billType;
 
     @NotNull

@@ -6,6 +6,7 @@ import com.onurbcd.cli.exception.ApiException;
 import com.onurbcd.cli.param.MultipartFile;
 import com.onurbcd.cli.persistency.entity.Document;
 import org.jspecify.annotations.NonNull;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -13,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -45,6 +48,34 @@ class StorageServiceTest {
         document.setName("report.pdf");
         document.setPath("balance/2024");
         document.setHash(HASH);
+    }
+
+    @AfterEach
+    void clearSynchronization() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    private void commit() {
+        var synchronizations = TransactionSynchronizationManager.getSynchronizations();
+        synchronizations.forEach(TransactionSynchronization::afterCommit);
+        synchronizations.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+    }
+
+    private void rollback() {
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+    }
+
+    private void storeFile() throws IOException {
+        Files.createDirectories(expectedFile().getParent());
+        Files.writeString(expectedFile(), CONTENT);
+    }
+
+    private void blockFileWithNonEmptyDirectory() throws IOException {
+        Files.createDirectories(expectedFile());
+        Files.writeString(expectedFile().resolve("child.txt"), CONTENT);
     }
 
     private MultipartFile upload(InputStream stream) {
@@ -199,6 +230,104 @@ class StorageServiceTest {
                         assertThat(e.getError()).isEqualTo(ErrorCode.STORAGE_FILE_DELETE);
                         assertThat(e.getCause()).isInstanceOf(IOException.class);
                     });
+        }
+    }
+
+    @Nested
+    @DisplayName("transaction awareness")
+    class TransactionAwareness {
+
+        @BeforeEach
+        void startTransaction() {
+            TransactionSynchronizationManager.initSynchronization();
+        }
+
+        private void save() {
+            service.saveFile(document, upload(new ByteArrayInputStream(CONTENT.getBytes(StandardCharsets.UTF_8))));
+        }
+
+        @Test
+        @DisplayName("saveFile should write immediately and keep the file when the transaction commits")
+        void saveFile_whenCommitted_shouldKeepFile() {
+            save();
+
+            assertThat(expectedFile()).hasContent(CONTENT);
+            assertThat(TransactionSynchronizationManager.getSynchronizations()).hasSize(1);
+
+            commit();
+
+            assertThat(expectedFile()).hasContent(CONTENT);
+        }
+
+        @Test
+        @DisplayName("saveFile should remove the written file when the transaction rolls back")
+        void saveFile_whenRolledBack_shouldRemoveFile() {
+            save();
+
+            rollback();
+
+            assertThat(expectedFile()).doesNotExist();
+        }
+
+        @Test
+        @DisplayName("saveFile should not fail the rollback when the cleanup itself fails")
+        void saveFile_whenCleanupFails_shouldNotThrow() throws IOException {
+            save();
+            Files.delete(expectedFile());
+            blockFileWithNonEmptyDirectory();
+
+            assertThatCode(StorageServiceTest.this::rollback).doesNotThrowAnyException();
+
+            assertThat(expectedFile().resolve("child.txt")).exists();
+        }
+
+        @Test
+        @DisplayName("saveFile should not register a cleanup nor touch an existing file when it already exists")
+        void saveFile_whenFileExists_shouldNotRegisterCleanup() throws IOException {
+            storeFile();
+
+            assertThatThrownBy(this::save)
+                    .isInstanceOfSatisfying(ApiException.class,
+                            e -> assertThat(e.getError()).isEqualTo(ErrorCode.FILE_ALREADY_EXISTS));
+
+            assertThat(TransactionSynchronizationManager.getSynchronizations()).isEmpty();
+            assertThat(expectedFile()).hasContent(CONTENT);
+        }
+
+        @Test
+        @DisplayName("deleteFile should defer the deletion until the transaction commits")
+        void deleteFile_shouldDeleteOnlyAfterCommit() throws IOException {
+            storeFile();
+
+            service.deleteFile(document);
+
+            assertThat(expectedFile()).exists();
+
+            commit();
+
+            assertThat(expectedFile()).doesNotExist();
+        }
+
+        @Test
+        @DisplayName("deleteFile should keep the file when the transaction rolls back")
+        void deleteFile_whenRolledBack_shouldKeepFile() throws IOException {
+            storeFile();
+
+            service.deleteFile(document);
+            rollback();
+
+            assertThat(expectedFile()).hasContent(CONTENT);
+        }
+
+        @Test
+        @DisplayName("deleteFile should only log when the deferred deletion fails after the commit")
+        void deleteFile_whenDeferredDeletionFails_shouldNotThrow() throws IOException {
+            blockFileWithNonEmptyDirectory();
+
+            service.deleteFile(document);
+
+            assertThatCode(StorageServiceTest.this::commit).doesNotThrowAnyException();
+            assertThat(expectedFile().resolve("child.txt")).exists();
         }
     }
 }

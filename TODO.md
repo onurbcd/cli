@@ -4,7 +4,7 @@ This file tracks the agreed improvements for the repository. The phases are numb
 
 ## Overall status
 
-- Active phase: **5 — Persistence, transactions and errors**
+- Active phase: **6 — Features and refactorings** (Phase 5 complete)
 - Phase 1 was in progress; the items already verified in this migration are ticked below.
 - `todo-list` was reviewed and its items were incorporated below; the original file was preserved.
 
@@ -60,10 +60,10 @@ Execution by checkpoints to make review and independent commits easier:
 
 ## Phase 5 — Persistence, transactions and errors
 
-- [ ] Handle known database errors with useful domain messages, including constraint violations.
-- [ ] Inject the required beans into constraint validators, where applicable.
-- [ ] Ensure consistency between database transactions and multipart files: remove files if the transaction fails or write to the storage only after the commit.
-- [ ] Review limits and integrity constraints of the migrations and entities without changing already applied migrations; schema changes must use new Flyway migrations.
+- [x] Handle known database errors with useful domain messages, including constraint violations. `DatabaseErrorAspect` (around every `@Command`, new `spring-boot-starter-aspectj`) + `DatabaseErrorTranslator` + `DbConstraint` catalog of the 42 named constraints; messages depend on SQLSTATE, statement verb and FK side, with a generic fallback and no raw database text. `DbConstraintCatalogIT` keeps the catalog in sync with the migrations. No constraint renames were needed (all were already named).
+- [x] Inject the required beans into constraint validators, where applicable. Already in place (`a5a0cec`): `MaxYearValidator(Clock)` and `MinYearValidator(AdminProperties)` use constructor injection via the Spring `LocalValidatorFactoryBean`, which `JpaConfig` also hands to Hibernate. New `JpaConfigValidationIT` proves it on the JPA persist path (valid, min year, below min, above current year); `JpaConfig` PIT 2/2. Note: Hibernate validates at flush, not at `persist`.
+- [x] Ensure consistency between database transactions and multipart files: remove files if the transaction fails or write to the storage only after the commit. `StorageService` is transaction-aware: `saveFile` writes immediately but registers a `TransactionSynchronization` that removes the file unless the transaction commits; `deleteFile` is deferred to `afterCommit` (a failed deferred delete is only logged), so a rollback never loses a file whose row still exists. Outside a transaction both act immediately. Covered by `StorageServiceTest` (PIT 11/11).
+- [x] Review limits and integrity constraints of the migrations and entities without changing already applied migrations; schema changes must use new Flyway migrations. `V12__harden_integrity_constraints.sql`: audit dates and `balance.payment_type` `NOT NULL`, `document.hash` `VARCHAR(32)`, 14 new CHECKs (positive amounts/values, levels/sequences, installment, size, calendar ranges, no self-parent category, one per enum column), `UNIQUE` on `bill.bill_document_id`/`receipt_id`/`balance_id` and 12 foreign-key indexes. Entities aligned (`mime_type` max 100, `nullable = false`); the 17 new constraints are in the `DbConstraint` catalog. `HardenedIntegrityMigrationIT` covers them (enum CHECKs are compared with the Java enums). Not duplicated in the database: string minimum lengths, `ref_year` bounds (configurable) and the vestigial always-null `balance.name`/`bill.name` columns.
 
 ## Phase 6 — Features and refactorings
 

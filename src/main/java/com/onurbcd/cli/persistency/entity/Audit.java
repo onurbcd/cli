@@ -1,5 +1,6 @@
 package com.onurbcd.cli.persistency.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import lombok.AllArgsConstructor;
@@ -23,8 +24,10 @@ import java.time.LocalDateTime;
 public abstract class Audit {
 
     @CreatedDate
+    @Column(nullable = false)
     private LocalDateTime createdDate;
 
     @LastModifiedDate
+    @Column(nullable = false)
     private LocalDateTime lastModifiedDate;
 }

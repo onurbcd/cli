@@ -3,24 +3,16 @@ package com.onurbcd.cli.util;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.math.NumberUtils;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NumberUtil {
 
     public static boolean equals(@Nullable Short s1, @Nullable Short s2) {
-        if (s1 == null && s2 == null) {
-            return true;
-        }
-
-        if (s1 == null || s2 == null) {
-            return false;
-        }
-
-        return NumberUtils.compare(s1, s2) == 0;
+        return Objects.equals(s1, s2);
     }
 
     public static boolean notEquals(@Nullable Short s1, @Nullable Short s2) {

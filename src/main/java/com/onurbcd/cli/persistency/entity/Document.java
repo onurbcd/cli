@@ -36,8 +36,8 @@ public class Document implements Persistable<UUID> {
     private String path;
 
     @NotNull
-    @Size(max = 255)
-    @Column(name = "mime_type", nullable = false, updatable = false)
+    @Size(max = 100)
+    @Column(name = "mime_type", nullable = false, updatable = false, length = 100)
     private String mimeType;
 
     @NotNull
