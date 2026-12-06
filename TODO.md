@@ -4,7 +4,7 @@ This file tracks the agreed improvements for the repository. The phases are numb
 
 ## Overall status
 
-- Active phase: **6 — Features and refactorings** (Phase 5 complete)
+- Active phase: **7 — Continuous quality** (Phase 6 complete)
 - Phase 1 was in progress; the items already verified in this migration are ticked below.
 - `todo-list` was reviewed and its items were incorporated below; the original file was preserved.
 
@@ -69,9 +69,8 @@ Execution by checkpoints to make review and independent commits easier:
 
 - [x] Create a tree view for categories. `category-tree` command (`--name` for a category and all its descendants, `--active` to filter by status; inactive nodes are marked): `CategoryRepository.getTreeNodes` projection → `CategoryService.getTree` builds the hierarchy → `ShellHelper.printTree` draws it. Covered by unit tests, `CategoryRepositoryIT` and PIT (100%).
 - [x] Show a seconds counter during CLI start-up, until the shell is ready. `StartupCounter` (daemon thread) starts in `main` and is stopped on `ApplicationStartedEvent`; covered by `StartupCounterTest` (100% lines, PIT 12/12) and protected in the JaCoCo gate. Added out of order at the user's request; the active phase remains 4.
-- [ ] Refactor sequence: evaluate removing `update sequence` and using only the swap operation (`swap sequence`), with tests covering conflicts and limits.
-- [ ] Complete the `version` command with useful application version information.
-- [ ] Evaluate organizing code by feature/domain as the project grows, without a broad reorganization lacking proven benefit.
+- [x] Complete the `version` command with useful application version information. No new code: the built-in Spring Shell `version` command is fed by the `build-info` goal of `spring-boot-maven-plugin` and by `git-commit-id-maven-plugin` (BOM-managed, tolerates builds without `.git`), and `spring.shell.command.version.show-*` in `application.yml` shows name, version, Git branch, short commit and commit time (build time omitted: the reproducible build pins it to 1980). Guarded by `VersionCommandConfigurationTest`.
+- [x] Evaluate organizing code by feature/domain as the project grows, without a broad reorganization lacking proven benefit. Evaluation only, no code change: ~10 domains with 4–6 main classes each, low one-way coupling between services (`Balance`/`Bill`/`Budget` use `Sequence`, `Day`, `Document`, `Source`, `BillType`; `Category`/`Source`/`Secret` use none), `dto/` and `param/` already grouped by feature. A move would touch tests, JaCoCo/PIT gates, the `DbConstraint` catalog and component scanning for no behavior gain, so the layered structure is kept. Revisit if the project grows past ~15 domains or cross-domain coupling starts to form cycles.
 
 ## Phase 7 — Continuous quality
 

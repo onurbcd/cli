@@ -28,6 +28,14 @@ spring:
   shell:
     interactive:
       enabled: true
+    command:
+      version:
+        enabled: true
+        show-build-name: true
+        show-build-version: true
+        show-git-branch: true
+        show-git-short-commit-id: true
+        show-git-commit-time: true
 
 logging:
   # The interactive shell shares the console with log output, so the console only shows errors;
