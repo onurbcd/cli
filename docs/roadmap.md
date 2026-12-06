@@ -99,5 +99,5 @@ Execution by checkpoints to make review and independent commits easier:
 ## Notes for resuming
 
 - The file found in the repository was named `todo-list`, not `todo.txt`; its content was incorporated into this plan and the original was kept.
-- `AGENTS.md` must point to this file. Update that reference if the plan is renamed.
+- `CLAUDE.md` must point to this file. Update that reference if the plan is renamed.
 - When completing a task, tick the corresponding checkbox and update the active phase. Do not tick items as done merely by intention or by running without verification.

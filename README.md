@@ -119,7 +119,7 @@ Checkstyle and PMD analyze only hand-written code under `src/main/java`; tests a
 
 Each configuration file lists what was excluded and why (for example `EI_EXPOSE_REP` in SpotBugs, caused by Lombok getters and Spring constructor injection). To silence a rule, change it in the file above with a comment explaining the reason; avoid `@SuppressWarnings` on individual classes. The profile is report-only by default so it can be adopted gradually: fix the findings, then enable `-Dlint.fail=true` (or set `lint.fail` to `true` in `pom.xml`) so new findings break the build.
 
-The GitHub Actions workflow runs a plain `./mvnw verify`, so it includes Error Prone and the Spotless check but not the `lint` profile.
+The GitHub Actions workflow runs `./mvnw verify -Plint` (report-only, so Error Prone, the Spotless check, tests, JaCoCo and the Checkstyle, PMD and SpotBugs reports are all produced), then Sonar, and finally an enforcement step (`verify -Plint -Dlint.fail=true -DskipTests`) that fails on any Checkstyle, PMD or SpotBugs finding.
 
 ## Automated Tests
 
@@ -134,7 +134,7 @@ Unit tests (`*Test`) run with `./mvnw test`. Integration tests (`*IT`) run in th
 ./mvnw verify    # unit + integration tests, JaCoCo report and coverage check
 ```
 
-PostgreSQL integration tests use Testcontainers and start a disposable PostgreSQL container. A Docker-compatible container runtime must be available. The test profile supplies isolated placeholder settings and uses the container connection, so tests do not require the runtime database credentials or local storage paths.
+PostgreSQL integration tests use Testcontainers and start a disposable PostgreSQL container. A Docker-compatible container runtime must be available. The database connection comes from the container (`@ServiceConnection`) and any other property a test needs is set in the test itself (`@DynamicPropertySource` or `@TestPropertySource`); `src/test/resources/application.properties` is empty. Tests therefore do not require the runtime database credentials or local storage paths.
 
 To run an individual test class, use its class name:
 
