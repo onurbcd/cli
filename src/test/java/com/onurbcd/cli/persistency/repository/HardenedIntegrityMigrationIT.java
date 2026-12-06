@@ -35,7 +35,6 @@ class HardenedIntegrityMigrationIT extends AbstractRepositoryIT {
     private static final Pattern LITERAL = Pattern.compile("'([A-Z_]+)'::character varying");
     private static final BigDecimal AMOUNT = new BigDecimal("10.0000");
 
-    private static final String UPDATE_BALANCE_COLUMN = "update balance set %s = ?";
     private static final String UPDATE_BILL_COLUMN = "update bill set %s = ?";
 
     /**
@@ -289,7 +288,7 @@ class HardenedIntegrityMigrationIT extends AbstractRepositoryIT {
         var g = graph();
         balance(g, 1);
 
-        assertThatThrownBy(() -> jdbc.update(UPDATE_BALANCE_COLUMN.formatted("payment_type"), (Object) null))
+        assertThatThrownBy(() -> jdbc.update("update balance set payment_type = ?", (Object) null))
                 .rootCause().isInstanceOfSatisfying(PSQLException.class,
                         e -> assertThat(e.getSQLState()).isEqualTo("23502"));
     }
