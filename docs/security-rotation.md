@@ -1,6 +1,6 @@
 # Credential and key rotation assessment
 
-Assessment made in Phase 3 of `TODO.md`. No secret value is recorded here.
+Assessment made in Phase 3 of `roadmap.md`. No secret value is recorded here.
 
 ## Situation
 

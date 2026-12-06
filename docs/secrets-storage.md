@@ -1,6 +1,6 @@
 # Secrets storage
 
-Phase 3 of `TODO.md`. No secret value is recorded here.
+Phase 3 of `roadmap.md`. No secret value is recorded here.
 
 ## Current format
 

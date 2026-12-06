@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This is a Java CLI built with Spring Shell and Maven. The target Java version and dependency upgrade plan are tracked in [`TODO.md`](TODO.md); follow its phases in order unless the user reprioritizes them. Application code lives under `src/main/java/com/onurbcd/cli`, organized by responsibility: `command` defines shell commands, `service` contains business logic, `persistency` holds JPA entities and repositories, and `dto`, `param`, `mapper`, `validator`, and `config` support those layers. Runtime configuration is in `src/main/resources/application.yml`; Flyway schema changes belong in `src/main/resources/db/migration` and use the sequence `V<number>__description.sql`. Test code and fixtures belong in `src/test/java` and `src/test/resources` respectively.
+This is a Java CLI built with Spring Shell and Maven. The target Java version and dependency upgrade plan are tracked in [`docs/roadmap.md`](docs/roadmap.md); follow its phases in order unless the user reprioritizes them. Application code lives under `src/main/java/com/onurbcd/cli`, organized by responsibility: `command` defines shell commands, `service` contains business logic, `persistency` holds JPA entities and repositories, and `dto`, `param`, `mapper`, `validator`, and `config` support those layers. Runtime configuration is in `src/main/resources/application.yml`; Flyway schema changes belong in `src/main/resources/db/migration` and use the sequence `V<number>__description.sql`. Test code and fixtures belong in `src/test/java` and `src/test/resources` respectively.
 
 ## Build, Test, and Development Commands
 
@@ -21,18 +21,18 @@ Follow `.editorconfig`: UTF-8, LF endings, spaces, and four-space indentation fo
 
 ## Testing Guidelines
 
-Add tests under `src/test/java` using the production package structure. Name test classes `*Test` and keep fixtures in `src/test/resources`. The initial test suite is a planned item in [`TODO.md`](TODO.md). Run `./mvnw test` for changes; use `./mvnw verify` when checking the packaged build and coverage report. Add focused tests for command behavior, service logic, and validation when changing those areas.
+Add tests under `src/test/java` using the production package structure. Name test classes `*Test` and keep fixtures in `src/test/resources`. The initial test suite is a planned item in [`docs/roadmap.md`](docs/roadmap.md). Run `./mvnw test` for changes; use `./mvnw verify` when checking the packaged build and coverage report. Add focused tests for command behavior, service logic, and validation when changing those areas.
 
-## Working through `TODO.md`
+## Working through the roadmap
 
-When the user refers to the TODO ("next TODO item", "pick up the TODO", "next item"), follow this flow:
+When the user refers to the roadmap or the TODO ("next TODO item", "pick up the TODO", "next item"), follow this flow:
 
 1. Always read all the steps written here and execute every one of them, without skipping any.
 2. Take the first unchecked item of the active phase, one item at a time; do not start the next one on your own.
 3. Analyze the current state of the code, present a short plan and ask only about decisions that are the user's to make; then execute.
 4. Whenever the work involves generating or changing tests, use the `java-testing` skill (invoke it via the Skill tool) instead of writing the tests ad hoc.
-5. Verify before closing: run `./scripts/validate.sh` (or at least `./mvnw test` when the change is small) and mark the item `[x]` in `TODO.md` only after it passes.
-6. When a phase has no unchecked items left, update "Active phase" in `TODO.md`.
+5. Verify before closing: run `./scripts/validate.sh` (or at least `./mvnw test` when the change is small) and mark the item `[x]` in `docs/roadmap.md` only after it passes.
+6. When a phase has no unchecked items left, update "Active phase" in `docs/roadmap.md`.
 7. Do not run write git operations; leave changes in the working tree for the user to commit.
 8. Finish by stating what was verified and what was not (for example, startup against a real database).
 9. Generate the commit message for the work done, following the Conventional Commit style described in "Commit & Pull Request Guidelines", and present it for the user to commit (do not commit).
