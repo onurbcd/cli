@@ -39,8 +39,8 @@ class DatabaseErrorTranslatorIT extends AbstractRepositoryIT {
     void givenDuplicateName_whenInsert_shouldSayThatItAlreadyExists() {
         fixtures.incomeSource(SECRET_VALUE, true);
 
-        assertMessage("insert into income_source (id, name, active) values ('" + UUID.randomUUID() + "', '"
-                + SECRET_VALUE + "', true)",
+        assertMessage("insert into income_source (id, name, active, created_date, last_modified_date) values ('" + UUID.randomUUID() + "', '"
+                + SECRET_VALUE + "', true, now(), now())",
                 "Could not create the income source: an income source with this name already exists");
     }
 
@@ -64,8 +64,9 @@ class DatabaseErrorTranslatorIT extends AbstractRepositoryIT {
 
     @Test
     void givenMissingReference_whenInsert_shouldSayThatTheReferencedRowDoesNotExist() {
-        assertMessage("insert into source (id, name, active, income_source_id, source_type, currency_type, balance)"
-                        + " values ('" + UUID.randomUUID() + "', '" + SECRET_VALUE + "', true, '" + UUID.randomUUID()
+        assertMessage("insert into source (id, name, active, created_date, last_modified_date, income_source_id, source_type,"
+                        + " currency_type, balance)"
+                        + " values ('" + UUID.randomUUID() + "', '" + SECRET_VALUE + "', true, now(), now(), '" + UUID.randomUUID()
                         + "', 'USABLE', 'DIGITAL', 1)",
                 "Could not create the source: the income source it refers to does not exist");
     }
@@ -93,15 +94,15 @@ class DatabaseErrorTranslatorIT extends AbstractRepositoryIT {
     void givenMissingMandatoryColumn_whenInsert_shouldNameTheField() {
         var incomeSource = fixtures.incomeSource("Salary", true);
 
-        assertMessage("insert into source (id, name, active, income_source_id) values ('" + UUID.randomUUID()
-                        + "', '" + SECRET_VALUE + "', true, '" + incomeSource + "')",
+        assertMessage("insert into source (id, name, active, created_date, last_modified_date, income_source_id) values ('" + UUID.randomUUID()
+                        + "', '" + SECRET_VALUE + "', true, now(), now(), '" + incomeSource + "')",
                 "Could not create the source: the field 'source type' is mandatory");
     }
 
     @Test
     void givenValueLongerThanTheColumn_whenInsert_shouldReportTheLimit() {
-        assertMessage("insert into income_source (id, name, active) values ('" + UUID.randomUUID() + "', '"
-                        + SECRET_VALUE.repeat(10) + "', true)",
+        assertMessage("insert into income_source (id, name, active, created_date, last_modified_date) values ('" + UUID.randomUUID() + "', '"
+                        + SECRET_VALUE.repeat(10) + "', true, now(), now())",
                 "Could not create the record: a value is longer than the allowed 50 characters");
     }
 }

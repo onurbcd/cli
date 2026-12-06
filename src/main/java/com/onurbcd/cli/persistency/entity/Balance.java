@@ -72,7 +72,7 @@ public class Balance extends Prime implements SequenceEntity {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "payment_type", length = 20)
+    @Column(name = "payment_type", nullable = false, length = 20)
     private PaymentType paymentType;
 
     @OneToMany(fetch = FetchType.LAZY)
