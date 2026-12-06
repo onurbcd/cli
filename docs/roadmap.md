@@ -74,7 +74,7 @@ Execution by checkpoints to make review and independent commits easier:
 
 ## Phase 7 — Continuous quality
 
-- [ ] Set up a quality workflow/pipeline and point it at the SonarQube instance available on the old machine, as the environment allows.
+- [x] Set up a quality workflow/pipeline (`.github/workflows/quality-gate.yml`) pointed at SonarCloud (`onurbcd_cli`); the SonarQube instance on the old machine was dropped in favor of SonarCloud.
 - [ ] Define automated checks for compilation, tests, coverage and static analysis.
 - [ ] Document local execution and pipeline configuration.
 
