@@ -3,14 +3,14 @@
 # Runs locally what the GitHub Actions workflow (.github/workflows/quality-gate.yml) runs, except Sonar.
 # If this script passes, the "Build, test and analyze" and "Enforce lint" steps of the workflow should pass too.
 #
-#   ./validate.sh            same steps as the workflow, from a clean build
-#   ./validate.sh --quick    one strict pass (stops at the first failing tool); faster, for iterating
-#   ./validate.sh --no-clean skip `clean`, reuse the existing target/ directory
-#   ./validate.sh --help
+#   ./scripts/validate.sh            same steps as the workflow, from a clean build
+#   ./scripts/validate.sh --quick    one strict pass (stops at the first failing tool); faster, for iterating
+#   ./scripts/validate.sh --no-clean skip `clean`, reuse the existing target/ directory
+#   ./scripts/validate.sh --help
 #
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 quick=false
 clean=clean

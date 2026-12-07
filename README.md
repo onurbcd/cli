@@ -71,12 +71,12 @@ java -version
 
 ### Validate before pushing
 
-`./validate.sh` runs locally what the GitHub Actions workflow runs, except Sonar (which runs on push). If it passes, the workflow's build and lint steps should pass too.
+`./scripts/validate.sh` runs locally what the GitHub Actions workflow runs, except Sonar (which runs on push). If it passes, the workflow's build and lint steps should pass too.
 
 ```bash
-./validate.sh              # same steps as the workflow, from a clean build
-./validate.sh --quick      # one strict pass, stops at the first failing tool; faster for iterating
-./validate.sh --no-clean   # reuse the existing target/ directory
+./scripts/validate.sh              # same steps as the workflow, from a clean build
+./scripts/validate.sh --quick      # one strict pass, stops at the first failing tool; faster for iterating
+./scripts/validate.sh --no-clean   # reuse the existing target/ directory
 ```
 
 The default mode mirrors the workflow: `verify -Plint` in report-only mode first (Error Prone, unit tests, JaCoCo report and gate, Spotless check, then Checkstyle, PMD and SpotBugs, so every tool runs and every report exists), a check that the JaCoCo report exists, and finally the enforcement run that fails on any Checkstyle, PMD or SpotBugs finding. It prints a summary (tests, line coverage, and the number of findings per tool) and exits non-zero on the first failing step, so it can also be used from a git hook. It needs JDK 25 (`sdk env`). `--quick` runs `verify -Plint -Dlint.fail=true` once; it is faster but shows only the first failing linter, so use the default mode before pushing. A full run took about a minute on the author's machine.
@@ -119,7 +119,25 @@ Checkstyle and PMD analyze only hand-written code under `src/main/java`; tests a
 
 Each configuration file lists what was excluded and why (for example `EI_EXPOSE_REP` in SpotBugs, caused by Lombok getters and Spring constructor injection). To silence a rule, change it in the file above with a comment explaining the reason; avoid `@SuppressWarnings` on individual classes. The profile is report-only by default so it can be adopted gradually: fix the findings, then enable `-Dlint.fail=true` (or set `lint.fail` to `true` in `pom.xml`) so new findings break the build.
 
-The GitHub Actions workflow runs a plain `./mvnw verify`, so it includes Error Prone and the Spotless check but not the `lint` profile.
+### Pipeline (GitHub Actions + SonarCloud)
+
+`.github/workflows/quality-gate.yml` (workflow "Quality Gate") runs on every push to `main` and on pull requests (opened, synchronized, reopened). A new push to the same branch or PR cancels the previous run. The single job runs on `ubuntu-latest` (30 minute timeout, JDK 25 Temurin, Maven and Sonar caches) with these steps, in order:
+
+| Step | Command / action | Fails when |
+|---|---|---|
+| Build, test and analyze | `./mvnw verify -Plint` (report-only lint) | compilation, a test or IT (Testcontainers uses the runner's Docker), the JaCoCo 100% per-class gate, or the Spotless import check fails |
+| Check coverage report | `test -s target/site/jacoco/jacoco.xml` | the report is missing (Sonar would silently import no coverage) |
+| Run SonarQube Analysis | `sonar-maven-plugin:sonar -Dsonar.projectKey=onurbcd_cli -Dsonar.qualitygate.wait=true` | the SonarCloud quality gate fails |
+| Enforce lint | `./mvnw verify -Plint -Dlint.fail=true -DskipTests` | Checkstyle, PMD or SpotBugs report any finding (runs even if the quality gate failed, but not if Sonar was skipped) |
+| Upload reports | artifact `quality-reports` (14 days) | never; contains surefire reports, JaCoCo, `checkstyle-result.xml`, `pmd.xml`, `spotbugsXml.xml` |
+
+Configuration needed outside the repository:
+
+- Repository secret `SONAR_TOKEN`: a SonarCloud token with analysis permission on the project. `GITHUB_TOKEN` is provided by GitHub and lets Sonar read PR information.
+- SonarCloud: organization `onurbcd` and project key `onurbcd_cli` (also set in `pom.xml` as `sonar.organization`, `sonar.host.url` and `sonar.coverage.exclusions`). Analysis needs the full Git history, so the checkout uses `fetch-depth: 0`.
+- To make the check mandatory, require the "Build, analyze and quality gate" job in the branch protection rules of `main`.
+
+Locally, `./scripts/validate.sh` reproduces every step except Sonar (see "Validate before pushing"). To run Sonar from your machine, export `SONAR_TOKEN` and run the same `sonar-maven-plugin` command after `./mvnw verify -Plint`.
 
 ## Automated Tests
 
@@ -134,7 +152,7 @@ Unit tests (`*Test`) run with `./mvnw test`. Integration tests (`*IT`) run in th
 ./mvnw verify    # unit + integration tests, JaCoCo report and coverage check
 ```
 
-PostgreSQL integration tests use Testcontainers and start a disposable PostgreSQL container. A Docker-compatible container runtime must be available. The test profile supplies isolated placeholder settings and uses the container connection, so tests do not require the runtime database credentials or local storage paths.
+PostgreSQL integration tests use Testcontainers and start a disposable PostgreSQL container. A Docker-compatible container runtime must be available. The database connection comes from the container (`@ServiceConnection`) and any other property a test needs is set in the test itself (`@DynamicPropertySource` or `@TestPropertySource`); `src/test/resources/application.properties` is empty. Tests therefore do not require the runtime database credentials or local storage paths.
 
 To run an individual test class, use its class name:
 
@@ -152,7 +170,7 @@ The goal is 100% line and branch coverage of handwritten production code, reache
 ./mvnw verify -Djacoco.check.includes=com/onurbcd/cli/util/NumberUtil.class
 ```
 
-The value is one class-file pattern: slashes, `.class` suffix, wildcards allowed. If the class is below 100% the build fails and prints which rule was violated. Once a class reaches 100%, add its pattern as an `<include>` in the `jacoco-check` execution of `pom.xml` so it stays protected, and then tick it off in `TODO.md`. When a whole package is done, one pattern for the package is enough (for example `com/onurbcd/cli/dto/**/*.class`); from then on, any new class in it must be tested too or the build fails. Generated code (mapper implementations, QueryDSL `Q*` classes) and the application bootstrap are not part of the target.
+The value is one class-file pattern: slashes, `.class` suffix, wildcards allowed. If the class is below 100% the build fails and prints which rule was violated. Once a class reaches 100%, add its pattern as an `<include>` in the `jacoco-check` execution of `pom.xml` so it stays protected, and then tick it off in `docs/roadmap.md`. When a whole package is done, one pattern for the package is enough (for example `com/onurbcd/cli/dto/**/*.class`); from then on, any new class in it must be tested too or the build fails. Generated code (mapper implementations, QueryDSL `Q*` classes) and the application bootstrap are not part of the target.
 
 ### Mutation testing (PIT)
 
@@ -168,27 +186,27 @@ The value is one class-file pattern: slashes, `.class` suffix, wildcards allowed
 
 ### Writing tests with the Claude Code skill
 
-The project has a skill, `.claude/skills/spring-boot-testing`, that writes the tests for **one class or one whole package per run**. In Claude Code, run:
+The `java-testing` skill (a general Claude Code skill, not part of this repository) writes the tests for **one class or one whole package per run**. In Claude Code, run:
 
 ```
-/spring-boot-testing NumberUtil
-/spring-boot-testing com.onurbcd.cli.config
+/java-testing NumberUtil
+/java-testing com.onurbcd.cli.config
 ```
 
 A package argument covers the classes directly in that package (add `.**` to include sub-packages, e.g. `com.onurbcd.cli.service.**`). The skill lists the classes, skips what is not testable or already gated, asks for confirmation when there are more than about 8, and then runs the full workflow (tests, JaCoCo, PIT, gate) class by class. Use it for packages with few classes or when you want to do more in one go.
 
 The skill finds the class, reads `pom.xml` to match the project's versions, lists every branch, exception and collaborator call, writes `NumberUtilTest` (and an `*IT` when a real database is needed), measures coverage with JaCoCo until the class reaches 100%, runs PIT (always, never skipped), and reports what it did. The skill is not allowed to skip any of its steps. It never runs write git commands, so review and commit the result yourself. A typical session for one class:
 
-1. `/spring-boot-testing <ClassName>`
+1. `/java-testing <ClassName>`
 2. `./mvnw verify -Djacoco.check.includes=<package/path>/<ClassName>.class` to confirm 100%
 3. Run the PIT command above and fix any surviving mutant
-4. Add the class (or, for a finished package, the package pattern) to the permanent gate in `pom.xml` and update `TODO.md`
+4. Add the class (or, for a finished package, the package pattern) to the permanent gate in `pom.xml` and update `docs/roadmap.md`
 
 Test conventions used by the skill: method names as `given<Input>_when<Condition>_should<Result>`, a `@Nested` class per method under test, English `@DisplayName`, AssertJ assertions only, `verifyNoMoreInteractions` on every mock, and no dependence between tests.
 
 ## Credentials and keys (`.env`)
 
-Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start with a clear message if any of them is missing or if a configured path is relative or inaccessible. `reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
+Credentials and encryption keys are not stored in `application.yml`. Copy `.env.example` to `.env` (ignored by Git), fill in the values and run the application from the repository root: `application.yml` imports `./.env` and the same names can alternatively be provided as OS environment variables. The application fails to start with a clear message if any of them is missing or if a configured path is relative or inaccessible. `scripts/reset-db.sh` reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from the same source.
 
 | Variable | Purpose |
 |----------|---------|
@@ -209,7 +227,7 @@ When the database rejects a write, the command fails with a domain message inste
 
 ## Database modes, permissions and backup
 
-`./reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
+`./scripts/reset-db.sh` recreates the local PostgreSQL container bound to `127.0.0.1`. Without flags it is disposable (no named volume; the container and its data are removed on every run); `--persist` keeps data in a named volume and `--persist --wipe` also deletes it. The script prints the impact and asks for confirmation before destroying data; pass `--yes` to skip the prompt. `./scripts/backup.sh` dumps the database and archives the documents. The storage directory must be private to the owner (`chmod 700`), otherwise the application refuses to start. Details (in Portuguese): [`docs/backup-and-permissions.md`](docs/backup-and-permissions.md).
 
 ## Running locally
 
@@ -227,8 +245,8 @@ When the database rejects a write, the command fails with a domain message inste
 2. **Start PostgreSQL.** Docker is required. The script reads `CLI_DB_USERNAME` and `CLI_DB_PASSWORD` from `.env` and creates the container `postgres-cli` (PostgreSQL 17, database `cli`, bound to `127.0.0.1:5432`):
 
    ```bash
-   ./reset-db.sh              # disposable: no volume, data is lost on every run
-   ./reset-db.sh --persist    # keeps data in the volume postgres-cli-data
+   ./scripts/reset-db.sh              # disposable: no volume, data is lost on every run
+   ./scripts/reset-db.sh --persist    # keeps data in the volume postgres-cli-data
    ```
 
    The application connects to `jdbc:postgresql://localhost:5432/cli` and Flyway applies the migrations on start-up, so no manual schema setup is needed.
@@ -248,7 +266,7 @@ Tests do not use `.env`, the development database or local paths. `./mvnw test` 
 
 ## Postgres in Docker
 
-Prefer `./reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
+Prefer `./scripts/reset-db.sh`. The manual equivalent below uses the same names as the script, `application.yml` and `scripts/backup.sh`: container `postgres-cli`, database `cli`, user and password from `CLI_DB_USERNAME` / `CLI_DB_PASSWORD`.
 
 ```bash
 docker run --name postgres-cli -d \

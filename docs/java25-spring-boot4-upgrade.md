@@ -246,12 +246,12 @@ In the application, confirm that the shell starts, run `help` and try a represen
 
 This test depends on the locally configured PostgreSQL. If it cannot connect, that does not confirm a failure in the code migration: first fix the connection or the database.
 
-## 7. Update documentation and TODO
+## 7. Update documentation and roadmap
 
 After confirming the build, packaging and start-up:
 
 - Update the Java requirements and commands in the README, if necessary.
-- Update the initial snapshot and the phase 1 items in `TODO.md`.
+- Update the initial snapshot and the phase 1 items in `roadmap.md`.
 - Tick a box as done only if the corresponding verification passed.
 
 **OpenRewrite is an aid, not a validation:** the dry run shows what the recipe intends to change; `run` applies those changes. Reviewing the diff and verifying the build are still necessary. [OpenRewrite Maven plugin documentation](https://docs.openrewrite.org/reference/rewrite-maven-plugin)

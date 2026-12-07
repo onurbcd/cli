@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Script to reset the PostgreSQL container
-# Usage: ./reset-db.sh [--persist [--wipe]] [--yes]
+# Usage: ./scripts/reset-db.sh [--persist [--wipe]] [--yes]
 #   (no flags)        dev: no volume; ALL data is lost on every run (the container and its
 #                     anonymous data volume are removed).
 #   --persist         prod: data in a named volume; the container is recreated and the data survives.
@@ -16,7 +16,8 @@ set -e
 
 CONTAINER_NAME="${CLI_DB_CONTAINER:-postgres-cli}"
 NETWORK_NAME="cli-network"
-ENV_FILE="$(dirname "$0")/.env"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="$ROOT_DIR/.env"
 
 # Reads a single KEY from .env without sourcing it (values may contain shell metacharacters).
 read_env() {

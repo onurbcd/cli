@@ -1,6 +1,6 @@
 # Secrets storage
 
-Phase 3 of `TODO.md`. No secret value is recorded here.
+Phase 3 of `roadmap.md`. No secret value is recorded here.
 
 ## Current format
 
@@ -22,6 +22,6 @@ Decision: **clean cut**. The data was disposable and the database has already be
 Steps for anyone with an old database:
 
 1. Generate the new key and set `CLI_CRYPTO_KEY` in `.env`; remove `CLI_CRYPTO_KEY1` and `CLI_CRYPTO_KEY2`.
-2. Run `./reset-db.sh` (erases all data) and register the secrets again.
+2. Run `./scripts/reset-db.sh` (erases all data) and register the secrets again.
 
 If old data ever needs to be preserved: decrypt each row with the old key/IV (AES/CBC/PKCS5) and rewrite it with the new version in a single transaction, from a temporary utility, and then remove it. The `v2:` prefix makes it possible to tell already migrated rows apart and to resume the process safely. Take a backup first.
